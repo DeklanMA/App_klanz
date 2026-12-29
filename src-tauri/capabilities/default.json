@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions shared by every Klanz window",
+  "windows": ["dock", "dock:*", "island", "island:*", "spotlight", "widgets"],
+  "permissions": ["core:default"]
+}

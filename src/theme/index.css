@@ -1,0 +1,206 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-fill: var(--fill);
+  --color-line: var(--line);
+}
+
+:root {
+  --ink: #1c1c1e;
+  --muted: rgb(28 28 30 / 0.7);
+  --surface: #f5f5f7;
+  --raised: #ffffff;
+  --fill: rgb(0 0 0 / 0.07);
+  --line: rgb(0 0 0 / 0.09);
+  --glass: #f5f5f7;
+  --glass-edge: rgb(255 255 255 / 0.55);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --ink: #f5f5f7;
+  --muted: rgb(245 245 247 / 0.62);
+  --surface: #1c1c1e;
+  --raised: #2a2a2d;
+  --fill: rgb(255 255 255 / 0.1);
+  --line: rgb(255 255 255 / 0.1);
+  --glass: #1c1c1e;
+  --glass-edge: rgb(255 255 255 / 0.16);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  body {
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    cursor: default;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select,
+  [role='option'],
+  input[type='range'],
+  a,
+  input[type='color'] {
+    cursor: pointer;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  [data-animations='off'] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/*
+ * Glass shows the blurred wallpaper aligned with the real one behind it.
+ * `--window-x/y` place the window on the screen; `background-attachment:
+ * fixed` takes care of the element's own position, which is why no ancestor
+ * of a glass surface may use a transform or filter.
+ */
+@utility glass {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--glass) var(--glass-tint), transparent),
+      color-mix(in srgb, var(--glass) var(--glass-tint), transparent)
+    ),
+    var(--wallpaper, none);
+  background-attachment: scroll, fixed;
+  background-size: auto, var(--wallpaper-size);
+  background-position:
+    0 0,
+    calc(var(--window-x, 0) * -1px) calc(var(--window-y, 0) * -1px);
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    0 0 0 0.5px rgb(0 0 0 / 0.25);
+}
+
+/* The dock's brighter glass, whose content is white in either theme. */
+@utility glass-frost {
+  @apply glass;
+  --glass: #98a3ba;
+  --glass-edge: rgb(255 255 255 / 0.38);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.22)),
+    linear-gradient(
+      color-mix(in srgb, var(--glass) var(--glass-tint), transparent),
+      color-mix(in srgb, var(--glass) var(--glass-tint), transparent)
+    ),
+    var(--wallpaper, none);
+  background-attachment: scroll, scroll, fixed;
+  background-size: auto, auto, var(--wallpaper-size);
+  background-position:
+    0 0,
+    0 0,
+    calc(var(--window-x, 0) * -1px) calc(var(--window-y, 0) * -1px);
+}
+
+/* Panels above the dock: darker, so that dense content stays readable. */
+@utility glass-panel {
+  @apply glass;
+  --clear: calc(var(--glass-tint) * 0.45 + 52%);
+  background-image:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, #525b70 var(--clear), transparent),
+      color-mix(in srgb, #1b3050 var(--clear), transparent) 38%,
+      color-mix(in srgb, #2f3a50 var(--clear), transparent) 68%,
+      color-mix(in srgb, #5a6678 var(--clear), transparent)
+    ),
+    var(--wallpaper, none);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+/* A group of controls inside a panel. */
+@utility glass-card {
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* Concave corners that make the island grow out of the screen's edge. */
+@utility notch {
+  background:
+    radial-gradient(circle at 0 100%, transparent 11.5px, black 12px) 0 0 / 12px 12px no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 11.5px, black 12px) 100% 0 / 12px 12px
+      no-repeat;
+}
+
+/* Black at the screen's edge, turning into the accent colour below. */
+@utility island-horizon {
+  --deep: color-mix(in srgb, var(--accent) 42%, #0b1220);
+  background: linear-gradient(
+    to bottom,
+    #000 12%,
+    color-mix(in srgb, var(--deep) 30%, #000) 50%,
+    var(--deep)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* The cover's colour, faintly spilling into the island. */
+@utility notch-glow {
+  background: radial-gradient(
+    120% 140% at 25% 0%,
+    color-mix(in srgb, var(--tint) 30%, transparent),
+    transparent 75%
+  );
+}
+
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes equalize {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}

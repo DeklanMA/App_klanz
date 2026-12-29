@@ -1,0 +1,163 @@
+//! Settings arrive from disk and from the UI; neither is trusted to be sane.
+
+use std::collections::HashSet;
+
+use super::model::{default_tabs, default_widgets, Appearance, Settings, Spotlight};
+
+pub const MIN_WIDGET_SIZE: f64 = 110.0;
+const MAX_WIDGET_SIZE: f64 = 800.0;
+/// Two rows in the expanded island.
+const MAX_QUICK_ACTIONS: usize = 10;
+const MAX_COORDINATE: f64 = 20_000.0;
+const MAX_SHELF_FILES: usize = 40;
+const MAX_REMINDER_MINUTES: u32 = 240;
+
+pub fn sanitize(mut settings: Settings) -> Settings {
+    let appearance = &mut settings.appearance;
+    appearance.transparency = appearance.transparency.min(100);
+    appearance.blur = appearance.blur.min(100);
+    if !is_hex_color(&appearance.accent) {
+        appearance.accent = Appearance::default().accent;
+    }
+    appearance.folder_color = appearance.folder_color.take().filter(|c| is_hex_color(c));
+
+    let dock = &mut settings.dock;
+    dock.icon_size = dock.icon_size.clamp(28, 96);
+    dock.magnification = clamp(dock.magnification, 1.0, 2.0);
+    let mut seen = HashSet::new();
+    dock.pinned
+        .retain(|app| !app.id.is_empty() && seen.insert(app.id.to_lowercase()));
+
+    let island = &mut settings.island;
+    island.quick_actions.truncate(MAX_QUICK_ACTIONS);
+    island.scale = island.scale.clamp(80, 150);
+    island.hide_duration = island.hide_duration.clamp(100, 800);
+    island.expand_duration = island.expand_duration.clamp(100, 800);
+    let mut seen = Vec::new();
+    island.tabs.retain(|tab| {
+        let fresh = !seen.contains(&tab.id);
+        seen.push(tab.id);
+        fresh
+    });
+    island.tabs.extend(
+        default_tabs()
+            .into_iter()
+            .filter(|tab| !seen.contains(&tab.id)),
+    );
+
+    let mut seen = HashSet::new();
+    settings
+        .quiet
+        .apps
+        .retain(|app| !app.id.is_empty() && seen.insert(app.id.to_lowercase()));
+    let mut seen = HashSet::new();
+    settings
+        .shelf
+        .files
+        .retain(|file| !file.is_empty() && seen.insert(file.to_lowercase()));
+    settings.shelf.files.truncate(MAX_SHELF_FILES);
+    settings.focus.work_minutes = settings.focus.work_minutes.clamp(1, 180);
+    settings.focus.rest_minutes = settings.focus.rest_minutes.clamp(1, 60);
+    settings.calendar.reminder = settings.calendar.reminder.min(MAX_REMINDER_MINUTES);
+    let wellness = &mut settings.wellness;
+    for minutes in [&mut wellness.stand, &mut wellness.water, &mut wellness.eyes] {
+        *minutes = (*minutes).min(MAX_REMINDER_MINUTES);
+    }
+
+    if settings.spotlight.shortcut.trim().is_empty() {
+        settings.spotlight.shortcut = Spotlight::default().shortcut;
+    }
+
+    let items = &mut settings.widgets.items;
+    let mut seen = Vec::new();
+    items.retain(|widget| {
+        let fresh = !seen.contains(&widget.kind);
+        seen.push(widget.kind);
+        fresh
+    });
+    // Widgets introduced by a newer version join with their defaults.
+    items.extend(
+        default_widgets()
+            .into_iter()
+            .filter(|widget| !seen.contains(&widget.kind)),
+    );
+    for widget in items {
+        widget.width = clamp(widget.width, MIN_WIDGET_SIZE, MAX_WIDGET_SIZE);
+        widget.height = clamp(widget.height, MIN_WIDGET_SIZE, MAX_WIDGET_SIZE);
+        widget.x = clamp(widget.x, 0.0, MAX_COORDINATE);
+        widget.y = clamp(widget.y, 0.0, MAX_COORDINATE);
+    }
+
+    settings
+}
+
+fn clamp(value: f64, min: f64, max: f64) -> f64 {
+    if value.is_finite() {
+        value.clamp(min, max)
+    } else {
+        min
+    }
+}
+
+fn is_hex_color(value: &str) -> bool {
+    value
+        .strip_prefix('#')
+        .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::model::{PinnedApp, WidgetKind};
+
+    #[test]
+    fn defaults_are_already_valid() {
+        assert_eq!(sanitize(Settings::default()), Settings::default());
+    }
+
+    #[test]
+    fn clamps_out_of_range_values() {
+        let mut settings = Settings::default();
+        settings.appearance.accent = "red; }".into();
+        settings.appearance.blur = 250;
+        settings.dock.icon_size = 4000;
+        settings.dock.magnification = f64::NAN;
+        settings.widgets.items[0].width = 1.0;
+        let clean = sanitize(settings);
+        assert_eq!(clean.appearance.accent, "#0a84ff");
+        assert_eq!(clean.appearance.blur, 100);
+        assert_eq!(clean.dock.icon_size, 96);
+        assert_eq!(clean.dock.magnification, 1.0);
+        assert_eq!(clean.widgets.items[0].width, MIN_WIDGET_SIZE);
+    }
+
+    #[test]
+    fn keeps_every_tab_once_in_the_chosen_order() {
+        let mut settings = Settings::default();
+        settings.island.scale = 900;
+        let last = *settings.island.tabs.last().unwrap();
+        settings.island.tabs = vec![last, last];
+        let clean = sanitize(settings).island;
+        assert_eq!(clean.scale, 150);
+        assert_eq!(clean.tabs.len(), default_tabs().len());
+        assert_eq!(clean.tabs[0], last);
+        assert_eq!(clean.tabs[1].id, default_tabs()[0].id);
+    }
+
+    #[test]
+    fn removes_duplicates_and_restores_missing_widgets() {
+        let mut settings = Settings::default();
+        let pin = |id: &str| PinnedApp {
+            id: id.into(),
+            name: id.into(),
+        };
+        settings.dock.pinned = vec![pin("Chrome"), pin("chrome"), pin("")];
+        settings.widgets.items.truncate(1);
+        let first = settings.widgets.items[0];
+        settings.widgets.items.push(first);
+        let clean = sanitize(settings);
+        assert_eq!(clean.dock.pinned.len(), 1);
+        assert_eq!(clean.widgets.items.len(), default_widgets().len());
+        assert_eq!(clean.widgets.items[0].kind, WidgetKind::Clock);
+    }
+}
