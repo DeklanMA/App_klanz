@@ -59,7 +59,7 @@ settings, which live in `%APPDATA%\com.klanz.desktop\settings.json`.
 Everything stays on the computer, with these exceptions you turn on yourself:
 
 - **Weather** sends the coordinates of the city you chose to [Open-Meteo](https://open-meteo.com).
-- **Lyrics** send the title and artist of what is playing to [LRCLIB](https://lrclib.net).
+- **Lyrics** send the title and artist of what is playing, videos in a browser included, to [LRCLIB](https://lrclib.net).
 - **Converting money** in Spotlight downloads the daily list of rates from
   [ExchangeRate-API](https://www.exchangerate-api.com), without saying what is converted.
 - **Calendars** are downloaded from the addresses you add; public holidays come from

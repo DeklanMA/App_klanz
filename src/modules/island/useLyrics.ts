@@ -13,19 +13,25 @@ export interface Lyrics {
   setOffset: (offset: number) => void;
 }
 
+/** Seconds. */
+const MAX_SONG = 15 * 60;
+
 /** Lyrics for the current track. Nothing is requested while `media` is `null`. */
 export function useLyrics(media: Media | null): Lyrics {
   const title = media?.title ?? '';
   const artist = media?.artist ?? '';
+  const duration = Math.round((media?.durationMs ?? 0) / 1000);
+  // Films, streams and long mixes are not songs; streams also keep growing.
+  const isSong = title !== '' && duration < MAX_SONG;
   const track = `${artist}\n${title}`;
   const [result, setResult] = useState<{ track: string; state: LyricsState } | null>(null);
   const [shift, setShift] = useState({ track, offset: 0 });
 
   useEffect(() => {
-    if (!title) return;
+    if (!isSong) return;
     const abort = new AbortController();
     const finish = (state: LyricsState) => setResult({ track, state });
-    fetchLyrics(title, artist, abort.signal).then(
+    fetchLyrics({ title, artist }, duration, abort.signal).then(
       (lines) => finish(lines ? { status: 'ready', lines } : { status: 'missing' }),
       (error: unknown) => {
         if (abort.signal.aborted) return;
@@ -34,10 +40,11 @@ export function useLyrics(media: Media | null): Lyrics {
       },
     );
     return () => abort.abort();
-  }, [track, title, artist]);
+  }, [track, title, artist, duration, isSong]);
 
   return {
-    state: result?.track === track ? result.state : { status: title ? 'loading' : 'missing' },
+    state:
+      isSong && result?.track === track ? result.state : { status: isSong ? 'loading' : 'missing' },
     offset: shift.track === track ? shift.offset : 0,
     setOffset: (offset) => setShift({ track, offset }),
   };
