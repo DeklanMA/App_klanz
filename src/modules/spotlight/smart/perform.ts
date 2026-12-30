@@ -2,6 +2,7 @@ import { commands } from '@/ipc/commands';
 import type { Settings } from '@/ipc/types';
 import { startPhase } from '@/lib/focusTimer';
 import { updateSettings } from '@/settings/store';
+import { keepSnippet } from '@/lib/snippets';
 import type { Action } from './suggest';
 
 export async function perform(action: Action, settings: Settings): Promise<void> {
@@ -34,6 +35,15 @@ export async function perform(action: Action, settings: Settings): Promise<void>
       });
       return;
     }
+    case 'clip':
+      await commands.copyClip(action.id);
+      return;
+    case 'recordClips':
+      updateSettings({ clipboard: { enabled: true } });
+      return;
+    case 'snippet':
+      updateSettings({ snippets: { items: keepSnippet(settings.snippets.items, action) } });
+      return;
     case 'event':
       updateSettings({
         agenda: {

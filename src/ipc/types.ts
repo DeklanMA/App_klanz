@@ -84,6 +84,13 @@ export interface AgendaEvent {
   repeat: Repeat;
 }
 
+/** A text that is often needed, found by its name in Spotlight. */
+export interface Snippet {
+  id: string;
+  name: string;
+  text: string;
+}
+
 export interface IslandTab {
   id: TabId;
   enabled: boolean;
@@ -184,6 +191,7 @@ export interface Settings {
     items: Widget[];
   };
   agenda: { events: AgendaEvent[] };
+  snippets: { items: Snippet[] };
   displays: {
     /** `null` follows the primary display. */
     target: string | null;

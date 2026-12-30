@@ -168,10 +168,21 @@
 
 /* Concave corners that make the island grow out of the screen's edge. */
 @utility notch {
+  --ear: 18px;
+  --glow-from: 64px;
+  --rim: inset 0 -1.5px 0;
+  --cast: 0 3px 10px rgb(0 0 0 / 0.5);
+  padding-inline: var(--ear);
   background:
-    radial-gradient(circle at 0 100%, transparent 11.5px, black 12px) 0 0 / 12px 12px no-repeat,
-    radial-gradient(circle at 100% 100%, transparent 11.5px, black 12px) 100% 0 / 12px 12px
-      no-repeat;
+    radial-gradient(circle at 0 100%, transparent calc(var(--ear) - 0.5px), black var(--ear)) 0 0 /
+      var(--ear) var(--ear) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--ear) - 0.5px), black var(--ear))
+      100% 0 / var(--ear) var(--ear) no-repeat;
+}
+
+@utility island-black {
+  background: black;
+  box-shadow: var(--cast, 0 0 transparent);
 }
 
 /* Black at the screen's edge, turning into the accent colour below. */
@@ -183,7 +194,9 @@
     color-mix(in srgb, var(--deep) 30%, #000) 50%,
     var(--deep)
   );
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
+  box-shadow:
+    var(--rim, inset 0 0 0 1px) color-mix(in srgb, var(--accent) 38%, transparent),
+    var(--cast, 0 0 transparent);
 }
 
 /* The cover's colour, faintly spilling into the island. */
@@ -193,6 +206,8 @@
     color-mix(in srgb, var(--tint) 30%, transparent),
     transparent 75%
   );
+  /* Black where it meets the black corners of the notch. */
+  mask: linear-gradient(to right, transparent, black var(--glow-from, 0px));
 }
 
 @keyframes sweep {

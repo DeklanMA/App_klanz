@@ -174,6 +174,7 @@ export const GROUPS: { title: string; pages: PageInfo[] }[] = [
           'Extra folders',
           'Calculator',
           'Commands',
+          'Quick texts',
         ],
       },
       {

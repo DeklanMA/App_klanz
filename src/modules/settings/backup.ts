@@ -9,6 +9,7 @@ const SECTIONS: (keyof Settings)[] = [
   'spotlight',
   'widgets',
   'agenda',
+  'snippets',
   'displays',
   'quiet',
   'shelf',
@@ -34,9 +35,9 @@ export async function importBackup(file: File): Promise<void> {
   await commands.updateSettings(parseBackup(await file.text()));
 }
 
-/** Everything returns to its default, except the user's calendar events. */
+/** Everything returns to its default, except what the user wrote: events and quick texts. */
 export async function resetSettings(): Promise<void> {
-  const sections = SECTIONS.filter((section) => section !== 'agenda');
+  const sections = SECTIONS.filter((section) => section !== 'agenda' && section !== 'snippets');
   // Clearing a whole section is more than the typed patches allow for.
   const patch = Object.fromEntries(sections.map((section) => [section, null]));
   await commands.updateSettings(patch as unknown as SettingsPatch);

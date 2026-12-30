@@ -19,7 +19,8 @@ const DESIGN_HINTS = {
   horizon: 'Horizon: a gradient in your accent colour, borderless, with two-finger swipes',
 };
 const HIDING_HINTS = {
-  smart: 'Smart: stays on the desktop and hides when a window covers its place',
+  smart:
+    'Smart: stays on the desktop and hides when a window covers its place, except while lyrics play',
   always: 'Always: comes when the pointer reaches the top edge',
   never: 'Never: stays above every window',
 };

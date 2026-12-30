@@ -10,6 +10,7 @@ pub struct Settings {
     pub spotlight: Spotlight,
     pub widgets: Widgets,
     pub agenda: Agenda,
+    pub snippets: Snippets,
     pub displays: Displays,
     pub quiet: Quiet,
     pub shelf: Shelf,
@@ -441,6 +442,21 @@ impl Default for Widgets {
             items: default_widgets(),
         }
     }
+}
+
+/// Texts that are often needed, found by name in Spotlight.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Snippets {
+    pub items: Vec<Snippet>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snippet {
+    pub id: String,
+    pub name: String,
+    pub text: String,
 }
 
 /// Events added in the calendar panel.

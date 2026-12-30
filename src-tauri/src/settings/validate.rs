@@ -10,6 +10,9 @@ const MAX_WIDGET_SIZE: f64 = 800.0;
 const MAX_QUICK_ACTIONS: usize = 10;
 const MAX_COORDINATE: f64 = 20_000.0;
 const MAX_SHELF_FILES: usize = 40;
+/// Settings are read and written as a whole, so they have to stay small.
+const MAX_SNIPPETS: usize = 200;
+const MAX_SNIPPET_LENGTH: usize = 5000;
 const MAX_REMINDER_MINUTES: u32 = 240;
 
 pub fn sanitize(mut settings: Settings) -> Settings {
@@ -47,6 +50,14 @@ pub fn sanitize(mut settings: Settings) -> Settings {
             .into_iter()
             .filter(|tab| !seen.contains(&tab.id)),
     );
+
+    let snippets = &mut settings.snippets.items;
+    snippets.retain(|snippet| {
+        !snippet.name.trim().is_empty()
+            && !snippet.text.is_empty()
+            && snippet.text.chars().count() <= MAX_SNIPPET_LENGTH
+    });
+    snippets.truncate(MAX_SNIPPETS);
 
     for event in &mut settings.agenda.events {
         event.time = event.time.take().filter(|time| is_time(time));
@@ -126,7 +137,7 @@ fn is_time(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::model::{PinnedApp, Repeat, WidgetKind};
+    use crate::settings::model::{PinnedApp, Repeat, Snippet, WidgetKind};
 
     #[test]
     fn defaults_are_already_valid() {
@@ -169,6 +180,26 @@ mod tests {
         assert_eq!(events[1].time.as_deref(), Some("09:30"));
         assert_eq!(events[1].repeat, Repeat::Monthly);
         assert_eq!(events[2].time, None);
+    }
+
+    #[test]
+    fn leaves_out_snippets_that_are_empty_or_huge() {
+        let mut settings = Settings::default();
+        settings.snippets.items = [
+            ("a", "text"),
+            ("", "text"),
+            ("b", ""),
+            ("c", &"x".repeat(9000)),
+        ]
+        .map(|(name, text)| Snippet {
+            id: name.into(),
+            name: name.into(),
+            text: text.into(),
+        })
+        .into();
+        let items = sanitize(settings).snippets.items;
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].name, "a");
     }
 
     #[test]

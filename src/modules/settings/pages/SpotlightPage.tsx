@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { commands, run } from '@/ipc/commands';
 import { updateSettings, useSettings } from '@/settings/store';
 import { ChoiceCard, Group, inputClass, Row, ToggleRow } from '../controls';
+import { Snippets } from './Snippets';
 import { ShortcutInput } from '../controls/ShortcutInput';
 
 /** Long enough for a changed shortcut to be saved and registered. */
@@ -12,6 +13,7 @@ const EXAMPLES = [
   { text: '5 kg to lb', hint: 'Converts length, weight, temperature, volume, speed and more.' },
   { text: '100 usd to idr', hint: 'Converts money. Daily rates by exchangerate-api.com.' },
   { text: 'meeting tomorrow at 9', hint: 'Adds an event. “Every Monday” makes it repeat.' },
+  { text: 'clip, or clip invoice', hint: 'Finds what you copied, if clipboard history is on.' },
   { text: 'timer 25, mute, volume 40, next track', hint: 'Runs a command.' },
 ];
 
@@ -111,6 +113,7 @@ export function SpotlightPage() {
           </div>
         )}
       </Group>
+      <Snippets />
       <Group title="Also try typing">
         {EXAMPLES.map(({ text, hint }) => (
           <Row key={text} label={text} hint={hint} />

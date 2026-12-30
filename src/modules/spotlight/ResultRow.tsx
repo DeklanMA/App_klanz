@@ -43,6 +43,12 @@ export function ResultRow({ result, id, selected, onSelect, onOpen }: Props) {
           folder={result.hit.kind === 'folder'}
           className="size-7 shrink-0"
         />
+      ) : result.suggestion.image ? (
+        <img
+          src={result.suggestion.image}
+          alt=""
+          className="size-7 shrink-0 rounded-lg object-cover"
+        />
       ) : (
         <span
           className={cx(
@@ -53,7 +59,10 @@ export function ResultRow({ result, id, selected, onSelect, onOpen }: Props) {
           <result.suggestion.icon className="size-4" />
         </span>
       )}
-      <span className="shrink-0 truncate font-medium" style={{ maxWidth: '55%' }}>
+      <span
+        className="shrink-0 truncate font-medium"
+        style={{ maxWidth: result.kind === 'hit' ? '55%' : '70%' }}
+      >
         {title}
       </span>
       <span className="min-w-0 flex-1 truncate text-right text-xs opacity-60">{detail}</span>

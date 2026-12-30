@@ -9,12 +9,14 @@ import { Artwork } from './Artwork';
 import { Equalizer } from './Equalizer';
 import { timeLeft } from '@/lib/focusTimer';
 import { IdleView } from './IdleView';
+import { lowerEdge, type Shape } from './lowerEdge';
 import { LyricText } from './LyricText';
 import { useCurrentLine, type Lyrics } from './useLyrics';
 import { VolumeBar } from './VolumeBar';
 import { usePlayback } from './usePlayback';
 
 interface Props {
+  shape: Shape;
   activity: Activity;
   idle: IdleLayout;
   /** Replaces the clock while a track plays. */
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** The notch's contents while the island is closed. */
-export function Collapsed({ activity, idle, lyrics }: Props) {
+export function Collapsed({ shape, activity, idle, lyrics }: Props) {
   switch (activity.kind) {
     case 'volume':
       return <VolumeBar volume={activity.volume} className="h-full px-4" />;
@@ -64,9 +66,9 @@ export function Collapsed({ activity, idle, lyrics }: Props) {
     }
     case 'media':
       return lyrics ? (
-        <NowSinging media={activity.media} lyrics={lyrics} />
+        <NowSinging shape={shape} media={activity.media} lyrics={lyrics} />
       ) : (
-        <NowPlaying media={activity.media} />
+        <NowPlaying shape={shape} media={activity.media} />
       );
     case 'focus':
       return <Countdown timer={activity.timer} />;
@@ -75,21 +77,21 @@ export function Collapsed({ activity, idle, lyrics }: Props) {
   }
 }
 
-function NowPlaying({ media }: { media: Media }) {
+function NowPlaying({ shape, media }: { shape: Shape; media: Media }) {
   const { time } = useClock();
   return (
     <div className="relative grid h-full grid-cols-[1fr_auto_1fr] items-center px-4">
       <Artwork media={media} className="size-6 rounded-full" badgeClass="size-2.5" />
       <span className="font-bold tabular-nums">{time}</span>
       <Equalizer playing={media.playing} className="justify-self-end" />
-      <ProgressLine media={media} />
+      <ProgressLine media={media} shape={shape} />
     </div>
   );
 }
 
 const NO_LINES: LyricLine[] = [];
 
-function NowSinging({ media, lyrics }: { media: Media; lyrics: Lyrics }) {
+function NowSinging({ shape, media, lyrics }: { shape: Shape; media: Media; lyrics: Lyrics }) {
   const { state, offset } = lyrics;
   const lines = state.status === 'ready' ? state.lines : NO_LINES;
   const index = useCurrentLine(lines, media, offset);
@@ -111,17 +113,28 @@ function NowSinging({ media, lyrics }: { media: Media; lyrics: Lyrics }) {
         )}
       </p>
       <Equalizer playing={media.playing} />
-      <ProgressLine media={media} />
+      <ProgressLine media={media} shape={shape} />
     </div>
   );
 }
 
-function ProgressLine({ media }: { media: Media }) {
+/** Runs along the island's lower edge and a little way up its corners. */
+function ProgressLine({ media, shape }: { media: Media; shape: Shape }) {
   const { share } = usePlayback(media);
+  const path = lowerEdge(shape);
   return (
-    <span className="absolute inset-x-4 bottom-0.5 h-0.5 overflow-hidden rounded-full">
-      <span className="block h-full bg-(--tint)" style={{ width: `${share * 100}%` }} />
-    </span>
+    <svg
+      aria-hidden
+      width={shape.width}
+      height={shape.height}
+      className="pointer-events-none absolute top-0 left-0 fill-none stroke-2"
+      strokeLinecap="round"
+    >
+      <path d={path} className="stroke-white/12" />
+      {share > 0 && (
+        <path d={path} pathLength={1} strokeDasharray={`${share} 2`} className="stroke-(--tint)" />
+      )}
+    </svg>
   );
 }
 

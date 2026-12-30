@@ -45,11 +45,16 @@ const WITH_LYRICS = { width: 806, height: 240 };
 
 /** Between the edge and a floating island; the backend uses the same. */
 const GAP = 8;
+/** Room below the notch for its shadow. */
+const SHADOW = 14;
+const NOTCH_CORNER = 24;
 
 export default function Island() {
   const island = useSettings((settings) => settings.island);
   const { showStats, showLyrics, quickActions, tabs, idle } = island;
   const animated = useSettings((settings) => settings.appearance.animations);
+  /** Some display was told to keep its edges free at all times. */
+  const tucksEverything = useSettings((settings) => settings.displays.autoHide.length > 0);
   const timer = useSettings((settings) => settings.focus.timer);
   const shelf = useSettings((settings) => settings.shelf.files);
   const { media, downloads, notification, history, dismiss } = useActivity();
@@ -89,7 +94,15 @@ export default function Island() {
 
   const urgent =
     activity.kind === 'volume' || activity.kind === 'notice' || activity.kind === 'notification';
-  const { hidden, enter, leave } = useAutoHide(useTucked(), expanded || urgent);
+  // Lyrics are there to be read along, so they outweigh a window in the way.
+  const singing =
+    island.hiding === 'smart' &&
+    !tucksEverything &&
+    showLyrics &&
+    activity.kind === 'media' &&
+    activity.media.playing &&
+    (lyrics.state.status === 'ready' || lyrics.state.status === 'loading');
+  const { hidden, enter, leave } = useAutoHide(useTucked(), expanded || urgent || singing);
   const [away, setAway] = useState(false);
 
   const body = useRef<HTMLDivElement>(null);
@@ -102,7 +115,7 @@ export default function Island() {
   const horizon = island.design === 'horizon';
   const openSize = showLyrics && media && tab === 'media' ? WITH_LYRICS : EXPANDED;
   const size = expanded ? openSize : closedSize(activity, idle, showLyrics);
-  const corner = expanded ? 30 : floating ? size.height / 2 : 16;
+  const corner = expanded ? 30 : Math.min(size.height / 2, floating ? Infinity : NOTCH_CORNER);
   const seconds = (milliseconds: number) => (animated ? milliseconds / 1000 : 0);
 
   return (
@@ -118,7 +131,7 @@ export default function Island() {
           at the very edge still counts as being on the island. */}
       <div
         ref={body}
-        style={{ paddingTop: floating ? GAP : 0 }}
+        style={floating ? { paddingTop: GAP } : { paddingBottom: SHADOW }}
         onPointerEnter={() => {
           hold();
           enter();
@@ -129,17 +142,17 @@ export default function Island() {
         }}
       >
         <motion.div
-          className={cx('text-white', !floating && 'notch px-3')}
+          className={cx('text-white', !floating && 'notch')}
           style={{ '--tint': horizon ? TINT : cover } as CSSProperties}
           initial={false}
           // No further than needed, or most of the time would pass unseen.
-          animate={{ y: hidden ? -(size.height + GAP) : 0 }}
+          animate={{ y: hidden ? -(size.height + (floating ? GAP : SHADOW)) : 0 }}
           transition={{ duration: seconds(island.hideDuration), ease: [0.32, 0.72, 0, 1] }}
           onAnimationStart={() => !hidden && setAway(false)}
           onAnimationComplete={() => setAway(hidden)}
         >
           <motion.div
-            className={cx('relative overflow-hidden', horizon ? 'island-horizon' : 'bg-black')}
+            className={cx('relative overflow-hidden', horizon ? 'island-horizon' : 'island-black')}
             initial={false}
             animate={{
               ...size,
@@ -199,7 +212,12 @@ export default function Island() {
                   }}
                   {...fade}
                 >
-                  <Collapsed activity={activity} idle={idle} lyrics={showLyrics ? lyrics : null} />
+                  <Collapsed
+                    shape={{ ...size, corner }}
+                    activity={activity}
+                    idle={idle}
+                    lyrics={showLyrics ? lyrics : null}
+                  />
                 </motion.button>
               )}
             </AnimatePresence>

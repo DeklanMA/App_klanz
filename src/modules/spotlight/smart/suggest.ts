@@ -33,11 +33,16 @@ export type Action =
   | { type: 'mute'; muted: boolean }
   | { type: 'volume'; level: number }
   | { type: 'timer'; minutes: number | null }
+  | { type: 'clip'; id: string }
+  | { type: 'recordClips' }
+  | { type: 'snippet'; name: string; text: string }
   | { type: 'event'; event: Omit<AgendaEvent, 'id'> };
 
 export interface Suggestion {
   id: string;
   icon: LucideIcon;
+  /** Shown instead of the icon. */
+  image?: string;
   title: string;
   detail: string;
   action: Action;

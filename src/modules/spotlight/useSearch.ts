@@ -1,7 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useClipboard } from '@/hooks/useClipboard';
 import { commands } from '@/ipc/commands';
 import type { SearchHit } from '@/ipc/types';
+import { useSettings } from '@/settings/store';
 import { convertMoney } from './smart/convertMoney';
+import { recall } from './smart/recall';
 import { suggest, type Suggestion } from './smart/suggest';
 
 export type Result =
@@ -21,6 +24,13 @@ export function useSearch() {
   /** Guesses arrive with the hits; before, Enter would take them for one. */
   const [others, setOthers] = useState<Result[]>([]);
   const latest = useRef(0);
+  const snippets = useSettings((settings) => settings.snippets.items);
+  const recording = useSettings((settings) => settings.clipboard.enabled);
+  const clips = useClipboard();
+  const recalled = useMemo(
+    () => recall(query, { snippets, clips, recording }),
+    [query, snippets, clips, recording],
+  );
 
   const search = useCallback(async (next: string) => {
     const request = ++latest.current;
@@ -41,5 +51,12 @@ export function useSearch() {
     ]);
   }, []);
 
-  return { query, results: [...first, ...others], search };
+  const own = recalled.items.map(ofSuggestion);
+  if (recalled.only) return { query, results: own, search };
+  // Texts found by part of their name leave the apps in front.
+  const apps = recalled.exact
+    ? 0
+    : others.filter((result) => result.kind === 'hit' && result.hit.kind === 'app').length;
+  const results = [...first, ...others.slice(0, apps), ...own, ...others.slice(apps)];
+  return { query, results, search };
 }
