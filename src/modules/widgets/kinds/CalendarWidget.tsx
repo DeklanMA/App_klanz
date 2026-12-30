@@ -38,3 +38,55 @@ export function CalendarWidget() {
     </div>
   );
 }
+
+/** A leaf of a tear-off calendar. */
+export function DayWidget() {
+  const now = useNow('minute');
+  return (
+    <div className="flex h-full flex-col items-center text-center">
+      <p className="w-full bg-accent py-[3.5cqmin] text-[max(10px,9cqmin)] font-semibold text-on-accent">
+        {now.toLocaleDateString([], { weekday: 'long' })}
+      </p>
+      <p className="flex flex-1 items-center font-display text-[46cqmin] leading-none font-bold tabular-nums">
+        {now.getDate()}
+      </p>
+      <p className="pb-[7cqmin] text-[max(10px,8.5cqmin)] text-muted">
+        {now.toLocaleDateString([], { month: 'long', year: 'numeric' })}
+      </p>
+    </div>
+  );
+}
+
+export function WeekWidget() {
+  const now = useNow('minute');
+  const start = now.getDate() - ((now.getDay() - FIRST_DAY + 7) % 7);
+  return (
+    <div className="flex h-full flex-col justify-center gap-[7cqh] px-[4cqw]">
+      <h2 className="px-1 text-[max(10px,min(4.4cqw,13cqh))] font-semibold text-accent">
+        {now.toLocaleDateString([], { month: 'long', year: 'numeric' })}
+      </h2>
+      <ol className="grid grid-cols-7 text-center tabular-nums">
+        {WEEKDAYS.map((name, index) => {
+          const day = new Date(now.getFullYear(), now.getMonth(), start + index);
+          const isToday = day.getDate() === now.getDate();
+          return (
+            <li
+              key={index}
+              className={cx(
+                'rounded-xl py-[5cqh]',
+                isToday && 'bg-accent font-semibold text-on-accent',
+              )}
+            >
+              <span
+                className={cx('block text-[max(9px,min(3.4cqw,10cqh))]', !isToday && 'text-muted')}
+              >
+                {name}
+              </span>
+              <span className="text-[min(5.6cqw,18cqh)]">{day.getDate()}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

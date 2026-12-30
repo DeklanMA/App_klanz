@@ -2,11 +2,12 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { Rect } from '@/ipc/types';
 import { cx } from '@/lib/cx';
 import { moved, resized } from './geometry';
-import { widgetKinds } from './kinds';
+import { styleOf, widgetKinds } from './kinds';
 import type { WidgetKind } from '@/ipc/types';
 
 interface Props {
   kind: WidgetKind;
+  style: string;
   rect: Rect;
   locked: boolean;
   onDragChange: (dragging: boolean) => void;
@@ -14,10 +15,10 @@ interface Props {
 }
 
 /** Positions one widget and lets the user drag or resize it. */
-export function WidgetFrame({ kind, rect, locked, onDragChange, onCommit }: Props) {
+export function WidgetFrame({ kind, style, rect, locked, onDragChange, onCommit }: Props) {
   const [draft, setDraft] = useState<Rect | null>(null);
   const drag = useRef<{ x: number; y: number; change: typeof moved } | null>(null);
-  const { label, component: Widget, bare } = widgetKinds[kind];
+  const { component: Widget, bare } = styleOf(kind, style);
   const { x, y, width, height } = draft ?? rect;
 
   const begin = (change: typeof moved, event: PointerEvent) => {
@@ -53,7 +54,7 @@ export function WidgetFrame({ kind, rect, locked, onDragChange, onCommit }: Prop
 
   return (
     <section
-      aria-label={label}
+      aria-label={widgetKinds[kind].label}
       className={cx(
         'group @container-size absolute overflow-hidden rounded-3xl',
         bare ? !locked && 'hover:bg-white/10' : 'glass',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, use, useEffect, useRef, useState } from 'react';
 import { useFeed } from '@/hooks/useFeed';
 import { assets } from '@/ipc/assets';
 import { commands } from '@/ipc/commands';
@@ -10,14 +10,18 @@ const CHECK_INTERVAL = 1_000;
 
 type Tone = 'light' | 'dark';
 
+/** Set where a widget is shown somewhere else than on the wallpaper. */
+export const FixedTone = createContext<Tone | null>(null);
+
 /** Whether the wallpaper behind an element is light or dark. */
 export function useWallpaperTone() {
   const ref = useRef<HTMLDivElement>(null);
   const version = useFeed(commands.getWallpaper, onWallpaper, null);
+  const fixed = use(FixedTone);
   const [tone, setTone] = useState<Tone>('dark');
 
   useEffect(() => {
-    if (version === null) return;
+    if (version === null || fixed) return;
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.src = assets.wallpaper(version, SAMPLE_BLUR, screen.height / screen.width);
@@ -38,9 +42,9 @@ export function useWallpaperTone() {
       image.onload = null;
       window.clearInterval(timer);
     };
-  }, [version]);
+  }, [version, fixed]);
 
-  return [ref, tone] as const;
+  return [ref, fixed ?? tone] as const;
 }
 
 function averageLuminance(image: HTMLImageElement, area: DOMRect): number {

@@ -6,6 +6,7 @@ use super::model::{default_tabs, default_widgets, Appearance, Settings, Spotligh
 
 pub const MIN_WIDGET_SIZE: f64 = 110.0;
 const MAX_WIDGET_SIZE: f64 = 800.0;
+const MAX_STYLE_LENGTH: usize = 24;
 /// Two rows in the expanded island.
 const MAX_QUICK_ACTIONS: usize = 10;
 const MAX_COORDINATE: f64 = 20_000.0;
@@ -100,6 +101,9 @@ pub fn sanitize(mut settings: Settings) -> Settings {
             .filter(|widget| !seen.contains(&widget.kind)),
     );
     for widget in items {
+        if widget.style.len() > MAX_STYLE_LENGTH {
+            widget.style.clear();
+        }
         widget.width = clamp(widget.width, MIN_WIDGET_SIZE, MAX_WIDGET_SIZE);
         widget.height = clamp(widget.height, MIN_WIDGET_SIZE, MAX_WIDGET_SIZE);
         widget.x = clamp(widget.x, 0.0, MAX_COORDINATE);
@@ -224,7 +228,7 @@ mod tests {
         };
         settings.dock.pinned = vec![pin("Chrome"), pin("chrome"), pin("")];
         settings.widgets.items.truncate(1);
-        let first = settings.widgets.items[0];
+        let first = settings.widgets.items[0].clone();
         settings.widgets.items.push(first);
         let clean = sanitize(settings);
         assert_eq!(clean.dock.pinned.len(), 1);

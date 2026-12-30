@@ -59,6 +59,8 @@ export interface QuickAction {
 
 export interface Widget {
   kind: WidgetKind;
+  /** A design of its kind; unknown ones stand for the first. */
+  style: string;
   enabled: boolean;
   x: number;
   y: number;

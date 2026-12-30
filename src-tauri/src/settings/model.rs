@@ -395,10 +395,13 @@ pub enum WidgetKind {
 }
 
 /// Position and size in logical pixels, relative to the work area.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Widget {
     pub kind: WidgetKind,
+    /// One of the designs the page knows for this kind; empty for the first.
+    #[serde(default)]
+    pub style: String,
     pub enabled: bool,
     pub x: f64,
     pub y: f64,
@@ -654,6 +657,7 @@ pub fn default_widgets() -> Vec<Widget> {
     use WidgetKind::*;
     let widget = |kind, enabled, x, y, width, height| Widget {
         kind,
+        style: String::new(),
         enabled,
         x,
         y,

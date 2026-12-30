@@ -26,6 +26,16 @@ export function moved(rect: Rect, by: Offset, screen: Bounds): Rect {
   };
 }
 
+/** Another size around the same middle. */
+export function recentred(rect: Rect, { width, height }: Bounds): Rect {
+  return {
+    x: Math.max(0, snap(rect.x + (rect.width - width) / 2)),
+    y: Math.max(0, snap(rect.y + (rect.height - height) / 2)),
+    width,
+    height,
+  };
+}
+
 /** Resizes from the bottom-right corner. */
 export function resized(rect: Rect, by: Offset, screen: Bounds): Rect {
   return {

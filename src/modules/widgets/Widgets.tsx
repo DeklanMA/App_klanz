@@ -18,8 +18,9 @@ export default function Widgets() {
 
   const visible = items
     .filter(({ enabled }) => enabled)
-    .map(({ kind, x, y, width, height }) => ({
+    .map(({ kind, style, x, y, width, height }) => ({
       kind,
+      style,
       // The layout may come from a larger screen.
       rect: moved({ x, y, width, height }, STILL, screen),
     }));
@@ -33,10 +34,11 @@ export default function Widgets() {
       widgets: { items: items.map((item) => (item.kind === kind ? { ...item, ...rect } : item)) },
     });
 
-  return visible.map(({ kind, rect }) => (
+  return visible.map(({ kind, style, rect }) => (
     <WidgetFrame
       key={kind}
       kind={kind}
+      style={style}
       rect={rect}
       locked={locked}
       onDragChange={setDragging}

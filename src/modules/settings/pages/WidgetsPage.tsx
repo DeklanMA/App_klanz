@@ -1,6 +1,6 @@
-import { widgetKinds } from '@/modules/widgets/kinds';
 import { updateSettings, useSettings } from '@/settings/store';
 import { Button, Group, Row, SegmentedRow, ToggleRow } from '../controls';
+import { WidgetGallery } from './WidgetGallery';
 import { PlaceInput } from '../controls/PlaceInput';
 
 export function WidgetsPage() {
@@ -33,21 +33,11 @@ export function WidgetsPage() {
           onChange={(unit) => set({ unit })}
         />
       </Group>
-      <Group title="Visible widgets">
-        {widgets.items.map((item) => (
-          <ToggleRow
-            key={item.kind}
-            label={widgetKinds[item.kind].label}
-            checked={item.enabled}
-            onChange={(enabled) =>
-              set({
-                items: widgets.items.map((other) =>
-                  other.kind === item.kind ? { ...other, enabled } : other,
-                ),
-              })
-            }
-          />
-        ))}
+      <h2 className="-mb-3 px-1 text-xs font-medium text-muted">
+        Choose a design to show it on the desktop
+      </h2>
+      <WidgetGallery items={widgets.items} onChange={(items) => set({ items })} />
+      <Group>
         <Row label="Default layout">
           <Button onClick={() => updateSettings({ widgets: { items: null } })}>Restore</Button>
         </Row>

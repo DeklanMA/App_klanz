@@ -11,13 +11,15 @@ interface Props {
   values: number[];
   /** Fixed number of slots, so the line scrolls instead of stretching. */
   slots: number;
+  /** The value at the top; by default the highest one. */
+  scale?: number;
   format: (value: number) => string;
 }
 
 /** One series over time. Pointing at it reads out that moment instead of now. */
-export function Sparkline({ label, values, slots, format }: Props) {
+export function Sparkline({ label, values, slots, format, ...props }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const scale = Math.max(MIN_SCALE, ...values);
+  const scale = props.scale ?? Math.max(MIN_SCALE, ...values);
   const x = (index: number) => ((slots - values.length + index) / (slots - 1)) * WIDTH;
   const y = (value: number) => HEIGHT - 2 - (value / scale) * (HEIGHT - 4);
   const line = values.map((value, index) => `${x(index)},${y(value)}`).join(' ');
