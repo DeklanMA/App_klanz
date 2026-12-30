@@ -337,6 +337,22 @@ pub fn panel_watch(window: WebviewWindow, active: bool) -> Result<()> {
     dismiss::watch(&window, active)
 }
 
+/// Where on the window the pointer really is, in logical pixels, if at all. The
+/// page cannot always tell, as it hears nothing when what was under the pointer
+/// disappears.
+#[tauri::command]
+pub fn overlay_pointer(window: WebviewWindow) -> Result<Option<(f64, f64)>> {
+    if !dismiss::is_over(window.hwnd()?.0 as isize) {
+        return Ok(None);
+    }
+    let (cursor, origin) = (window.cursor_position()?, window.inner_position()?);
+    let scale = window.scale_factor()?;
+    Ok(Some((
+        (cursor.x - f64::from(origin.x)) / scale,
+        (cursor.y - f64::from(origin.y)) / scale,
+    )))
+}
+
 /// Overlays only take keyboard focus while a text field is in use.
 #[tauri::command(async)]
 pub fn overlay_set_focusable(window: WebviewWindow, focusable: bool) -> Result<()> {

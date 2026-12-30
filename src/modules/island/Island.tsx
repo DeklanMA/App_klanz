@@ -102,11 +102,12 @@ export default function Island() {
     activity.kind === 'media' &&
     activity.media.playing &&
     (lyrics.state.status === 'ready' || lyrics.state.status === 'loading');
-  const { hidden, enter, leave } = useAutoHide(useTucked(), expanded || urgent || singing);
-  const [away, setAway] = useState(false);
-
   const body = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLDivElement>(null);
+  const areas = useMemo(() => [body, trigger], []);
+  const { hidden, enter, leave } = useAutoHide(useTucked(), expanded || urgent || singing, areas);
+  const [away, setAway] = useState(false);
+
   // While it slides, the island keeps its place in the region: see `body`.
   const targets = useMemo(() => [hidden && away ? trigger : body], [hidden, away]);
   useHitRegion(targets, { key: `${island.scale} ${island.style}` });

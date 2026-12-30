@@ -121,6 +121,7 @@ pub fn run() {
             overlay::overlay_set_focusable,
             overlay::overlay_set_region,
             overlay::panel_watch,
+            overlay::overlay_pointer,
             overlay::settings_open,
             overlay::spotlight_hide,
             overlay::visibility::tucked_get,

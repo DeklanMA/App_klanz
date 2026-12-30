@@ -57,8 +57,9 @@ fn is_down(key: VIRTUAL_KEY) -> bool {
     unsafe { GetAsyncKeyState(key.0.into()) < 0 }
 }
 
-/// Regions count: a click through the window is a click elsewhere.
-fn is_over(window: isize) -> bool {
+/// Whether the pointer is on the window. Regions count: a click through the
+/// window is a click elsewhere.
+pub fn is_over(window: isize) -> bool {
     let mut cursor = POINT::default();
     // SAFETY: the pointer refers to a live local.
     unsafe {

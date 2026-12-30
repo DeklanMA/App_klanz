@@ -104,6 +104,8 @@ export const commands = {
   setHitRegion: (rects: Rect[] | null) => invoke('overlay_set_region', { rects }),
   /** While active, `panel:dismissed` reports clicks elsewhere and Escape. */
   watchPanel: (active: boolean) => invoke('panel_watch', { active }),
+  /** Where the pointer is on this window, or `null` if it is elsewhere. */
+  getPointer: () => invoke<[x: number, y: number] | null>('overlay_pointer'),
   setFocusable: (focusable: boolean) => invoke('overlay_set_focusable', { focusable }),
   getDisplays: () => invoke<Display[]>('displays_get'),
   /** Labels of the windows that should be out of sight. */

@@ -80,22 +80,31 @@ export default function Dock() {
       : [...entries.pinned, ...entries.unpinned].find(
           ({ id, windows }) => id === preview.target?.id && windows.length > 0,
         );
+  const panel = useRef<HTMLElement>(null);
+  const overflow = useRef<HTMLDivElement>(null);
+  const gap = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLDivElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
+  const areas = useMemo(() => [panel, popup, popover, trigger], []);
   const tucks = useTucked();
   const { hovered, hidden, enter, leave } = useAutoHide(
     tucks,
     dragging || !!previewed || !!openPanel,
+    areas,
   );
+  const { release } = preview;
+  useEffect(() => {
+    if (hovered) return;
+    pointer.set(AWAY);
+    release();
+  }, [hovered, pointer, release]);
   const thickness = iconSize + PADDING * 2;
   const reach = edgeGap + PADDING + iconSize * magnification;
   const margin = hidden ? -thickness - 2 : edgeGap;
   /** Where the last movement ended; until then the dock is on its way. */
   const [settled, setSettled] = useState(margin);
 
-  const panel = useRef<HTMLElement>(null);
-  const overflow = useRef<HTMLDivElement>(null);
-  const popup = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLDivElement>(null);
-  const popover = useRef<HTMLDivElement>(null);
   // A closing panel leaves after its successor arrived, and must not clear it.
   const trackPopover = useCallback((element: HTMLDivElement | null) => {
     if (element) popover.current = element;
@@ -111,7 +120,7 @@ export default function Dock() {
             popover,
             ...(hovered ? [overflow] : []),
             // Lets the pointer rest at the edge or cross the gap to the icons.
-            ...(tucks ? [trigger] : []),
+            ...(tucks ? [trigger, gap] : []),
           ],
     [hidden, hovered, tucks],
   );
@@ -141,7 +150,7 @@ export default function Dock() {
       <div
         ref={trigger}
         className={cx('fixed', TRIGGER[position])}
-        style={{ [vertical ? 'width' : 'height']: hidden ? 2 : Math.max(2, edgeGap) }}
+        style={{ [vertical ? 'width' : 'height']: 2 }}
         onPointerEnter={enter}
         onPointerLeave={leave}
       />
@@ -205,6 +214,13 @@ export default function Dock() {
           openDockMenu(autoHide);
         }}
       >
+        {tucks && (
+          <div
+            ref={gap}
+            className={cx('absolute', vertical ? 'inset-y-0' : 'inset-x-0')}
+            style={{ [INNER_SIDE[position]]: '100%', [vertical ? 'width' : 'height']: edgeGap }}
+          />
+        )}
         {/* Never painted or hit; it only measures where icons can grow. */}
         <div
           ref={overflow}
