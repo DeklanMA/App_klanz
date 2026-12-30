@@ -3,6 +3,7 @@
 mod info;
 mod metrics;
 mod monitor;
+pub mod power;
 pub mod processes;
 pub mod volume;
 

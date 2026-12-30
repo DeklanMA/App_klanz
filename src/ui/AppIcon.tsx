@@ -10,10 +10,12 @@ interface Props {
   className?: string;
   /** For callers that know; otherwise the name has to tell. */
   folder?: boolean;
+  /** Fills the whole tile with the colours of the logo. */
+  badge?: boolean;
 }
 
 /** An application's or file's own icon, with a neutral fallback. */
-export function AppIcon({ id, className, folder = looksLikeFolder(id) }: Props) {
+export function AppIcon({ id, className, folder = looksLikeFolder(id), badge }: Props) {
   const [failedId, setFailedId] = useState<string | null>(null);
   const folderColor = useSettings((settings) => settings.appearance.folderColor);
   if (folder && folderColor)
@@ -21,7 +23,7 @@ export function AppIcon({ id, className, folder = looksLikeFolder(id) }: Props) 
   if (failedId === id) return <AppWindow className={cx('text-muted', className)} />;
   return (
     <img
-      src={assets.icon(id)}
+      src={badge ? assets.badge(id) : assets.icon(id)}
       alt=""
       draggable={false}
       className={cx('object-contain', className)}

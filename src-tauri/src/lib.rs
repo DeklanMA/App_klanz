@@ -131,6 +131,7 @@ pub fn run() {
             shell::tray_icons::tray_click,
             shell::tray_icons::tray_get,
             shortcuts::shortcut_error,
+            system::power::power_run,
             system::metrics_subscribe,
             system::processes::programs_get,
             system::system_info,

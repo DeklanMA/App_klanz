@@ -23,6 +23,9 @@ pub fn sanitize(mut settings: Settings) -> Settings {
 
     let dock = &mut settings.dock;
     dock.icon_size = dock.icon_size.clamp(28, 96);
+    dock.icon_gap = dock.icon_gap.min(32);
+    dock.edge_gap = dock.edge_gap.min(64);
+    dock.transparency = dock.transparency.map(|percent| percent.min(100));
     dock.magnification = clamp(dock.magnification, 1.0, 2.0);
     let mut seen = HashSet::new();
     dock.pinned
@@ -44,6 +47,10 @@ pub fn sanitize(mut settings: Settings) -> Settings {
             .into_iter()
             .filter(|tab| !seen.contains(&tab.id)),
     );
+
+    for event in &mut settings.agenda.events {
+        event.time = event.time.take().filter(|time| is_time(time));
+    }
 
     let mut seen = HashSet::new();
     settings
@@ -105,10 +112,21 @@ fn is_hex_color(value: &str) -> bool {
         .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
+/// `hh:mm` on a 24-hour clock.
+fn is_time(text: &str) -> bool {
+    let part = |text: &str, limit: u8| {
+        text.len() == 2
+            && text.bytes().all(|byte| byte.is_ascii_digit())
+            && text.parse::<u8>().is_ok_and(|value| value < limit)
+    };
+    text.split_once(':')
+        .is_some_and(|(hour, minute)| part(hour, 24) && part(minute, 60))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::model::{PinnedApp, WidgetKind};
+    use crate::settings::model::{PinnedApp, Repeat, WidgetKind};
 
     #[test]
     fn defaults_are_already_valid() {
@@ -121,14 +139,36 @@ mod tests {
         settings.appearance.accent = "red; }".into();
         settings.appearance.blur = 250;
         settings.dock.icon_size = 4000;
+        settings.dock.edge_gap = 900;
+        settings.dock.transparency = Some(200);
         settings.dock.magnification = f64::NAN;
         settings.widgets.items[0].width = 1.0;
         let clean = sanitize(settings);
         assert_eq!(clean.appearance.accent, "#0a84ff");
         assert_eq!(clean.appearance.blur, 100);
         assert_eq!(clean.dock.icon_size, 96);
+        assert_eq!(clean.dock.edge_gap, 64);
+        assert_eq!(clean.dock.transparency, Some(100));
         assert_eq!(clean.dock.magnification, 1.0);
         assert_eq!(clean.widgets.items[0].width, MIN_WIDGET_SIZE);
+    }
+
+    #[test]
+    fn reads_events_of_older_versions_and_drops_impossible_times() {
+        let mut settings: Settings = serde_json::from_str(
+            r#"{"agenda":{"events":[
+                {"id":"a","date":"2026-12-30","title":"Old"},
+                {"id":"b","date":"2026-12-30","title":"New","time":"09:30","repeat":"monthly"},
+                {"id":"c","date":"2026-12-30","title":"Bad","time":"24:00"}
+            ]}}"#,
+        )
+        .unwrap();
+        settings = sanitize(settings);
+        let events = &settings.agenda.events;
+        assert_eq!((&events[0].time, events[0].repeat), (&None, Repeat::Never));
+        assert_eq!(events[1].time.as_deref(), Some("09:30"));
+        assert_eq!(events[1].repeat, Repeat::Monthly);
+        assert_eq!(events[2].time, None);
     }
 
     #[test]

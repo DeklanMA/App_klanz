@@ -1,30 +1,46 @@
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { useAllEvents } from '@/hooks/useCalendar';
-import { useTextEntry } from '@/hooks/useTextEntry';
 import { dateKey, eventDays, monthDays } from '@/lib/calendar';
 import { cx } from '@/lib/cx';
+import { holidayDays } from '@/lib/holidays';
 import type { CalendarEvent } from '@/lib/ics';
+import type { AgendaEvent } from '@/ipc/types';
 import { hijriDate } from '@/lib/prayer';
-import { updateSettings, useSettings } from '@/settings/store';
+import { useSettings } from '@/settings/store';
+import { HOLIDAY_DOT, HOLIDAY_TEXT, HolidayBadge } from '@/ui/HolidayBadge';
 import { Orb, Pill } from './parts';
 
 const MONDAY = 1;
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function AgendaMonth({ today }: { today: Date }) {
+interface Props {
+  today: Date;
+  selected: Date;
+  onSelect: (date: Date) => void;
+  onAdd: () => void;
+  onEdit: (entry: AgendaEvent) => void;
+}
+
+export function AgendaMonth({ today, selected, onSelect, onAdd, onEdit }: Props) {
   const events = useAllEvents();
   const hijri = useSettings((settings) => settings.calendar.hijri);
-  const [selected, setSelected] = useState(today);
   const [shown, setShown] = useState({ year: today.getFullYear(), month: today.getMonth() });
-  const busy = new Set(events.flatMap(eventDays));
+  const holidays = holidayDays(events);
+  const titles = new Map<string, string[]>();
+  for (const event of events) {
+    for (const key of eventDays(event)) {
+      const name = event.holiday ? `${event.title} (${event.holiday.label})` : event.title;
+      titles.set(key, [...(titles.get(key) ?? []), name]);
+    }
+  }
 
   const move = (months: number) => {
     const next = new Date(shown.year, shown.month + months, 1);
     setShown({ year: next.getFullYear(), month: next.getMonth() });
   };
   const select = (date: Date) => {
-    setSelected(date);
+    onSelect(date);
     setShown({ year: date.getFullYear(), month: date.getMonth() });
   };
 
@@ -60,53 +76,102 @@ export function AgendaMonth({ today }: { today: Date }) {
         {monthDays(shown.year, shown.month, MONDAY).map((date) => {
           const key = dateKey(date);
           const isToday = key === dateKey(today);
+          const holiday = holidays.get(key);
           return (
             <button
               key={key}
               type="button"
+              title={titles.get(key)?.join('\n')}
               aria-pressed={key === dateKey(selected)}
               className={cx(
                 'relative mx-auto grid size-6.5 place-items-center rounded-lg transition-colors',
                 isToday ? 'bg-accent' : 'hover:bg-white/15',
                 key === dateKey(selected) && 'ring-1 ring-white/70',
                 date.getMonth() !== shown.month && 'opacity-35',
-                date.getDay() === 0 && !isToday && 'text-red-400',
+                !isToday && holiday && HOLIDAY_TEXT[holiday],
+                !isToday && date.getDay() === 0 && 'text-red-400!',
               )}
               onClick={() => select(date)}
             >
               {date.getDate()}
-              {busy.has(key) && (
-                <span className="absolute bottom-0.5 size-1 rounded-full bg-amber-300" />
+              {titles.has(key) && (
+                <span
+                  className={cx(
+                    'absolute bottom-0.5 size-1 rounded-full',
+                    holiday ? HOLIDAY_DOT[holiday] : 'bg-amber-300',
+                  )}
+                />
               )}
             </button>
           );
         })}
       </div>
       {hijri && <p className="mt-1 text-center text-[10px] text-white/50">{hijriDate(selected)}</p>}
-      <DayEvents date={selected} events={events} />
+      <DayEvents date={selected} month={shown} events={events} onAdd={onAdd} onEdit={onEdit} />
     </section>
   );
 }
 
-function DayEvents({ date, events }: { date: Date; events: CalendarEvent[] }) {
+interface DayEventsProps {
+  date: Date;
+  month: { year: number; month: number };
+  events: CalendarEvent[];
+  onAdd: () => void;
+  onEdit: (entry: AgendaEvent) => void;
+}
+
+/** What is on a day or, if nothing is, the holidays of the month. */
+function DayEvents({ date, month, events, onAdd, onEdit }: DayEventsProps) {
   const own = useSettings((settings) => settings.agenda.events);
-  const [title, setTitle] = useState('');
-  const entry = useTextEntry();
   const key = dateKey(date);
   const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const set = (next: typeof own) => updateSettings({ agenda: { events: next } });
+  const onDay = events.filter((event) => eventDays(event).includes(key));
+  const inMonth = events.filter(({ holiday, start }) => {
+    const day = new Date(start);
+    return holiday && day.getFullYear() === month.year && day.getMonth() === month.month;
+  });
+  const isEmpty = onDay.length === 0;
 
   return (
     <div className="mt-1.5 flex min-h-0 flex-1 flex-col border-t border-white/12 pt-1.5">
       <ul className="min-h-0 flex-1 overflow-y-auto">
-        {events
-          .filter((event) => eventDays(event).includes(key))
-          .map((event) => (
+        {(isEmpty ? inMonth : onDay).map((event) => {
+          const entry = own.find(({ id }) => id === event.entry);
+          return (
             <li key={event.id} className="flex items-center gap-1.5 py-0.5 text-[11px]">
-              <span className="size-1.5 shrink-0 rounded-full bg-amber-300" />
-              <span className="min-w-0 flex-1 truncate" title={event.title}>
-                {event.title}
-              </span>
+              {isEmpty ? (
+                <span className="w-4 shrink-0 text-center font-bold text-white/60 tabular-nums">
+                  {new Date(event.start).getDate()}
+                </span>
+              ) : (
+                <span
+                  className={cx(
+                    'size-1.5 shrink-0 rounded-full',
+                    event.holiday ? HOLIDAY_DOT[event.holiday.kind] : 'bg-amber-300',
+                  )}
+                />
+              )}
+              {entry ? (
+                <button
+                  type="button"
+                  title={`Edit ${event.title}`}
+                  className="-mx-1 flex min-w-0 flex-1 items-center gap-1 rounded px-1 text-left hover:bg-white/12"
+                  onClick={() => onEdit(entry)}
+                >
+                  <span className="truncate">{event.title}</span>
+                  {entry.repeat !== 'never' && (
+                    <Repeat className="size-2.5 shrink-0 text-white/50" />
+                  )}
+                </button>
+              ) : (
+                <span
+                  className={cx('min-w-0 flex-1', isEmpty ? 'truncate' : 'line-clamp-2')}
+                  title={event.title}
+                >
+                  {event.title}
+                </span>
+              )}
+              {event.holiday && <HolidayBadge {...event.holiday} />}
               {!event.allDay && (
                 <span className="text-white/50 tabular-nums">
                   {new Date(event.start).toLocaleTimeString([], {
@@ -115,44 +180,18 @@ function DayEvents({ date, events }: { date: Date; events: CalendarEvent[] }) {
                   })}
                 </span>
               )}
-              {own.some(({ id }) => id === event.id) && (
-                <button
-                  type="button"
-                  aria-label={`Remove ${event.title}`}
-                  className="rounded p-0.5 text-white/50 hover:text-white"
-                  onClick={() => set(own.filter(({ id }) => id !== event.id))}
-                >
-                  <X className="size-3" />
-                </button>
-              )}
             </li>
-          ))}
+          );
+        })}
       </ul>
-      <form
-        className="flex gap-1.5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!title.trim()) return;
-          set([...own, { id: crypto.randomUUID(), date: key, title: title.trim() }]);
-          setTitle('');
-        }}
+      <button
+        type="button"
+        className="mt-1 flex items-center justify-center gap-1 rounded-lg bg-accent/70 py-1 text-[11px] font-semibold transition-colors hover:bg-accent"
+        onClick={onAdd}
       >
-        <input
-          {...entry}
-          aria-label="New event"
-          placeholder={`Add event (${label})…`}
-          className="min-w-0 flex-1 rounded-lg bg-black/25 px-2 py-1 text-[11px] outline-none placeholder:text-white/40"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-        <button
-          type="submit"
-          aria-label="Add event"
-          className="grid size-6 place-items-center rounded-lg bg-accent/70 hover:bg-accent"
-        >
-          <Plus className="size-3" />
-        </button>
-      </form>
+        <Plus className="size-3" />
+        Add event ({label})
+      </button>
     </div>
   );
 }

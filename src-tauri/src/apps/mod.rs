@@ -1,5 +1,6 @@
 //! Installed applications: discovery, icons and launching.
 
+mod badge;
 mod catalog;
 pub mod icon;
 pub mod launch;
@@ -45,7 +46,7 @@ pub fn warm_icons(app: &AppHandle) {
     let icons = app.state::<icon::IconCache>();
     for app in app.state::<Catalog>().apps().iter() {
         // Entries without an icon get the UI's fallback.
-        let _ = icons.get(&app.id);
+        let _ = icons.get(&app.id, icon::Look::Badge);
     }
 }
 

@@ -6,6 +6,7 @@ import { IconTile } from '@/ui/IconTile';
 import { Group, Row, SegmentedRow } from '../controls';
 
 const STYLES: Record<IconStyle, string> = {
+  vivid: 'App colours',
   light: 'Light',
   dark: 'Dark',
   tinted: 'Tinted',
@@ -35,7 +36,7 @@ export function IconTheme() {
 
   return (
     <Group title="Icon theme">
-      <div role="radiogroup" aria-label="Icon style" className="grid grid-cols-5 gap-2 p-3">
+      <div role="radiogroup" aria-label="Icon style" className="grid grid-cols-3 gap-2 p-3">
         {(Object.entries(STYLES) as [IconStyle, string][]).map(([style, name]) => (
           <button
             key={style}

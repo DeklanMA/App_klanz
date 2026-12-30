@@ -19,6 +19,8 @@ const percent = (value: number) => `${value}%`;
 
 export function AppearancePage() {
   const appearance = useSettings((settings) => settings.appearance);
+  const dockTransparency = useSettings((settings) => settings.dock.transparency);
+  const setDock = (transparency: number | null) => updateSettings({ dock: { transparency } });
   const set = (patch: Partial<typeof appearance>) => updateSettings({ appearance: patch });
 
   return (
@@ -74,6 +76,23 @@ export function AppearancePage() {
           value={appearance.transparency}
           onChange={(transparency) => set({ transparency })}
         />
+        <ToggleRow
+          label="Separate transparency for the dock"
+          hint="Only the bar itself; its panels and the island keep the value above."
+          checked={dockTransparency !== null}
+          onChange={(own) => setDock(own ? appearance.transparency : null)}
+        />
+        {dockTransparency !== null && (
+          <SliderRow
+            label="Dock transparency"
+            hint="At 100%, and without blur, only the icons remain."
+            min={0}
+            max={100}
+            format={percent}
+            value={dockTransparency}
+            onChange={setDock}
+          />
+        )}
         <SliderRow
           label="Blur"
           hint="At 0% you see what is really behind; above, a frosted wallpaper."

@@ -117,12 +117,17 @@
 @utility glass-frost {
   @apply glass;
   --glass: #98a3ba;
-  --glass-edge: rgb(255 255 255 / 0.38);
+  --sheen: var(--dock-sheen, 1);
+  --bar-tint: var(--dock-tint, var(--glass-tint));
+  --glass-edge: rgb(255 255 255 / calc(0.38 * var(--sheen)));
   background-image:
-    linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.22)),
     linear-gradient(
-      color-mix(in srgb, var(--glass) var(--glass-tint), transparent),
-      color-mix(in srgb, var(--glass) var(--glass-tint), transparent)
+      rgb(255 255 255 / calc(0.05 * var(--sheen))),
+      rgb(255 255 255 / calc(0.22 * var(--sheen)))
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--glass) var(--bar-tint), transparent),
+      color-mix(in srgb, var(--glass) var(--bar-tint), transparent)
     ),
     var(--wallpaper, none);
   background-attachment: scroll, scroll, fixed;
@@ -131,6 +136,9 @@
     0 0,
     0 0,
     calc(var(--window-x, 0) * -1px) calc(var(--window-y, 0) * -1px);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    0 0 0 0.5px rgb(0 0 0 / calc(0.25 * var(--sheen)));
 }
 
 /* Panels above the dock: darker, so that dense content stays readable. */

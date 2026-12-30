@@ -25,6 +25,7 @@ import type {
   Volume,
   Wifi,
   WindowDetails,
+  PowerAction,
 } from './types';
 
 /** The only place that knows command names. */
@@ -38,6 +39,7 @@ export const commands = {
   openItem: (id: string) => invoke('item_open', { id }),
   revealItem: (path: string) => invoke('item_reveal', { path }),
   runAction: (target: string) => invoke('action_run', { target }),
+  runPower: (action: PowerAction) => invoke('power_run', { action }),
 
   getDesktop: () => invoke<Desktop>('desktop_get'),
   activateWindows: (handles: number[]) => invoke('windows_activate', { handles }),

@@ -19,8 +19,8 @@ const ISLAND_CLOSED: (f64, f64) = (196.0, 42.0);
 const ISLAND_SINGING: (f64, f64) = (470.0, 54.0);
 /// Between the screen's edge and a floating island; the page uses the same.
 const ISLAND_GAP: f64 = 8.0;
-/// Padding, distance from the edge and a little air around the dock's icons.
-const DOCK_FRAME: f64 = 32.0;
+/// Padding and a little air around the dock's icons.
+const DOCK_FRAME: f64 = 24.0;
 const SPOTLIGHT: (f64, f64) = (680.0, 480.0);
 
 /// The dock window spans its whole screen edge; the hit region keeps the
@@ -34,9 +34,10 @@ pub fn dock(work: Rect, dock: &Dock) -> Rect {
         DockPosition::Bottom => work.height,
         DockPosition::Left | DockPosition::Right => work.width,
     };
-    let thickness = (f64::from(dock.icon_size) * dock.magnification + margin)
-        .ceil()
-        .min(available);
+    let thickness =
+        (f64::from(dock.icon_size) * dock.magnification + f64::from(dock.edge_gap) + margin)
+            .ceil()
+            .min(available);
     match dock.position {
         DockPosition::Bottom => Rect {
             y: work.y + work.height - thickness,
@@ -57,7 +58,7 @@ pub fn dock(work: Rect, dock: &Dock) -> Rect {
 
 /// What the dock takes up along its edge at rest.
 pub fn dock_thickness(dock: &Dock) -> f64 {
-    f64::from(dock.icon_size) + DOCK_FRAME
+    f64::from(dock.icon_size + dock.edge_gap) + DOCK_FRAME
 }
 
 pub fn island(work: Rect, island: &Island) -> Rect {
@@ -111,6 +112,11 @@ mod tests {
         let bottom = dock(WORK, &settings);
         assert_eq!(bottom.y + bottom.height, 1040.0);
         assert_eq!(bottom.width, WORK.width);
+
+        assert_eq!(dock_thickness(&settings), 80.0);
+        settings.edge_gap += 20;
+        assert_eq!(dock_thickness(&settings), 100.0);
+        assert_eq!(dock(WORK, &settings).height, bottom.height + 20.0);
 
         settings.position = DockPosition::Right;
         let right = dock(WORK, &settings);

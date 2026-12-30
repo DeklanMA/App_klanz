@@ -41,6 +41,15 @@ export function DockPage() {
           }}
           onChange={(alignment) => set({ alignment })}
         />
+        <SliderRow
+          label="Distance from edge"
+          min={0}
+          max={64}
+          step={1}
+          format={(value) => `${value} px`}
+          value={dock.edgeGap}
+          onChange={(edgeGap) => set({ edgeGap })}
+        />
       </Group>
       <Group title="Icons">
         <SliderRow
@@ -53,6 +62,15 @@ export function DockPage() {
           onChange={(iconSize) => set({ iconSize })}
         />
         <SliderRow
+          label="Icon spacing"
+          min={0}
+          max={32}
+          step={1}
+          format={(value) => `${value} px`}
+          value={dock.iconGap}
+          onChange={(iconGap) => set({ iconGap })}
+        />
+        <SliderRow
           label="Magnification"
           min={1}
           max={2}
@@ -60,6 +78,13 @@ export function DockPage() {
           format={(value) => (value === 1 ? 'Off' : `${value.toFixed(1)}×`)}
           value={dock.magnification}
           onChange={(magnification) => set({ magnification })}
+        />
+      </Group>
+      <Group>
+        <LinkRow
+          label="Transparency"
+          hint="The dock can have its own, apart from everything else."
+          page="appearance"
         />
       </Group>
       <Group title="Behaviour">

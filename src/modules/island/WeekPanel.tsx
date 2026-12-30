@@ -4,9 +4,12 @@ import { useMetricsStore } from '@/hooks/useMetrics';
 import { useClock } from '@/hooks/useClock';
 import { useNow } from '@/hooks/useNow';
 import { cx } from '@/lib/cx';
+import { dateKey } from '@/lib/calendar';
+import { holidayDays } from '@/lib/holidays';
 import type { CalendarEvent } from '@/lib/ics';
 import { hijriDate } from '@/lib/prayer';
 import { useSettings } from '@/settings/store';
+import { HOLIDAY_TEXT, HolidayBadge } from '@/ui/HolidayBadge';
 
 const DAYS = 5;
 
@@ -15,6 +18,7 @@ export function WeekPanel({ showStats, events }: { showStats: boolean; events: C
   const { hijri, upNext } = useSettings((settings) => settings.calendar);
   const now = useNow('minute');
   const [offset, setOffset] = useState(0);
+  const holidays = holidayDays(events);
   const days = Array.from(
     { length: DAYS },
     (_, index) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset + index),
@@ -41,6 +45,7 @@ export function WeekPanel({ showStats, events }: { showStats: boolean; events: C
       <ol className="grid grid-cols-5">
         {days.map((day) => {
           const isToday = day.toDateString() === now.toDateString();
+          const holiday = holidays.get(dateKey(day));
           return (
             <li
               key={day.getTime()}
@@ -50,7 +55,9 @@ export function WeekPanel({ showStats, events }: { showStats: boolean; events: C
               <span className="block text-[10px] font-semibold text-white/45 uppercase">
                 {day.toLocaleDateString([], { weekday: 'short' }).slice(0, 2)}
               </span>
-              <span className="font-bold tabular-nums">{day.getDate()}</span>
+              <span className={cx('font-bold tabular-nums', holiday && HOLIDAY_TEXT[holiday])}>
+                {day.getDate()}
+              </span>
             </li>
           );
         })}
@@ -72,6 +79,7 @@ function UpNext({ events }: { events: CalendarEvent[] }) {
     <p className="mt-1.5 flex items-center gap-2 rounded-lg bg-white/6 px-2 py-1 text-[11px]">
       <span className="h-3.5 w-0.75 shrink-0 rounded-full bg-accent" />
       <span className="min-w-0 flex-1 truncate font-semibold">{event.title}</span>
+      {event.holiday && <HolidayBadge {...event.holiday} />}
       <span className="shrink-0 text-white/50">
         {event.allDay || !today
           ? today

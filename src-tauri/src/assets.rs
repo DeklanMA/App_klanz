@@ -8,7 +8,7 @@ use tauri::http::{header, Request, Response, StatusCode, Uri};
 use tauri::{AppHandle, Manager, UriSchemeContext, UriSchemeResponder, Wry};
 
 use crate::activity::media::Artwork;
-use crate::apps::icon::IconCache;
+use crate::apps::icon::{IconCache, Look};
 use crate::clipboard;
 use crate::error::{Error, Result};
 use crate::shell::tray_icons;
@@ -32,7 +32,12 @@ pub fn handle(
 
 fn load(app: &AppHandle, uri: &Uri) -> Result<Arc<[u8]>> {
     match uri.path() {
-        "/icon" => app.state::<IconCache>().get(&parameter(uri, "id")?),
+        "/icon" => app
+            .state::<IconCache>()
+            .get(&parameter(uri, "id")?, Look::Original),
+        "/badge" => app
+            .state::<IconCache>()
+            .get(&parameter(uri, "id")?, Look::Badge),
         "/wallpaper" => {
             let blur = parameter(uri, "blur")?.parse().map_err(Error::message)?;
             let aspect = parameter(uri, "aspect")?.parse().map_err(Error::message)?;

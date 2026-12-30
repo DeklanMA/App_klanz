@@ -24,7 +24,6 @@ import { AWAY } from './useMagnification';
 import { usePreview } from './usePreview';
 
 const PADDING = 9;
-const EDGE_GAP = 8;
 /** Room above magnified icons for their name. */
 const LABEL_ROOM = 44;
 const NO_APPS: Desktop = { apps: [] };
@@ -50,9 +49,9 @@ const ALIGN: Record<DockAlignment, string> = {
 };
 
 const TRIGGER: Record<DockPosition, string> = {
-  bottom: 'inset-x-0 bottom-0 h-0.5',
-  left: 'inset-y-0 left-0 w-0.5',
-  right: 'inset-y-0 right-0 w-0.5',
+  bottom: 'inset-x-0 bottom-0',
+  left: 'inset-y-0 left-0',
+  right: 'inset-y-0 right-0',
 };
 
 const MARGIN = { bottom: 'marginBottom', left: 'marginLeft', right: 'marginRight' } as const;
@@ -61,7 +60,7 @@ const INNER_SIDE = { bottom: 'top', left: 'right', right: 'left' } as const;
 
 export default function Dock() {
   const dock = useSettings((settings) => settings.dock);
-  const { position, alignment, iconSize, magnification, autoHide, pinned } = dock;
+  const { position, alignment, iconSize, iconGap, edgeGap, magnification, autoHide, pinned } = dock;
   const { apps } = useFeed(commands.getDesktop, onDesktop, NO_APPS);
   const entries = useMemo(
     () => buildEntries(pinned, apps, dock.showRunning),
@@ -86,7 +85,11 @@ export default function Dock() {
     tucks,
     dragging || !!previewed || !!openPanel,
   );
-  const [tucked, setTucked] = useState(false);
+  const thickness = iconSize + PADDING * 2;
+  const reach = edgeGap + PADDING + iconSize * magnification;
+  const margin = hidden ? -thickness - 2 : edgeGap;
+  /** Where the last movement ended; until then the dock is on its way. */
+  const [settled, setSettled] = useState(margin);
 
   const panel = useRef<HTMLElement>(null);
   const overflow = useRef<HTMLDivElement>(null);
@@ -100,18 +103,25 @@ export default function Dock() {
   const [closings, setClosings] = useState(0);
   const targets = useMemo(
     () =>
-      hidden ? [trigger] : hovered ? [panel, overflow, popup, popover] : [panel, popup, popover],
-    [hidden, hovered],
+      hidden
+        ? [trigger]
+        : [
+            panel,
+            popup,
+            popover,
+            ...(hovered ? [overflow] : []),
+            // Lets the pointer rest at the edge or cross the gap to the icons.
+            ...(tucks ? [trigger] : []),
+          ],
+    [hidden, hovered, tucks],
   );
   useWindowOrigin();
   useHitRegion(targets, {
-    full: dragging || hidden !== tucked,
+    full: dragging || margin !== settled,
     key: `${position} ${alignment} ${previewed?.id} ${openPanel?.id} ${openPanel?.center} ${closings}`,
   });
   usePinOnDrop();
 
-  const thickness = iconSize + PADDING * 2;
-  const reach = EDGE_GAP + PADDING + iconSize * magnification;
   const icon = { pointer, position, size: iconSize, scale: magnification };
 
   const appIcon = (entry: DockEntry) => ({
@@ -131,6 +141,7 @@ export default function Dock() {
       <div
         ref={trigger}
         className={cx('fixed', TRIGGER[position])}
+        style={{ [vertical ? 'width' : 'height']: hidden ? 2 : Math.max(2, edgeGap) }}
         onPointerEnter={enter}
         onPointerLeave={leave}
       />
@@ -159,7 +170,7 @@ export default function Dock() {
             key={openPanel.id}
             ref={trackPopover}
             panel={openPanel}
-            offset={thickness + EDGE_GAP + 6}
+            offset={thickness + edgeGap + 6}
             close={panels.close}
             show={panels.show}
           />
@@ -176,13 +187,13 @@ export default function Dock() {
         style={{
           [vertical ? 'width' : 'height']: thickness,
           padding: PADDING,
-          gap: PADDING,
+          gap: Math.max(PADDING, iconGap),
         }}
         initial={false}
         // A margin, not a transform: see the note on `glass`.
-        animate={{ [MARGIN[position]]: hidden ? -thickness - 2 : EDGE_GAP }}
+        animate={{ [MARGIN[position]]: margin }}
         transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-        onAnimationComplete={() => setTucked(hidden)}
+        onAnimationComplete={() => setSettled(margin)}
         onPointerEnter={enter}
         onPointerLeave={() => {
           pointer.set(AWAY);
@@ -206,7 +217,7 @@ export default function Dock() {
             vertical ? 'flex-col' : 'flex-row',
             position === 'left' ? 'items-start' : 'items-end',
           )}
-          style={{ gap: PADDING }}
+          style={{ gap: iconGap }}
           onPointerMove={(event) => {
             // Icons that change size while being sorted would jump around.
             if (!dragging) pointer.set(vertical ? event.clientY : event.clientX);
@@ -231,7 +242,7 @@ export default function Dock() {
               vertical ? 'flex-col' : 'flex-row',
               position === 'left' ? 'items-start' : 'items-end',
             )}
-            style={{ gap: PADDING }}
+            style={{ gap: iconGap }}
           >
             {entries.pinned.map((entry, index) => (
               <Reorder.Item

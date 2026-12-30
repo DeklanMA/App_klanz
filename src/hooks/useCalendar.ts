@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { commands } from '@/ipc/commands';
 import type { CalendarFeed } from '@/ipc/types';
+import { agendaEvents } from '@/lib/agenda';
+import { holidayOf } from '@/lib/holidays';
 import { parseCalendar, type CalendarEvent } from '@/lib/ics';
 import { useSettings } from '@/settings/store';
 
@@ -51,7 +53,14 @@ async function load({ id, url }: CalendarFeed): Promise<CalendarState> {
     const text = await commands.fetchCalendar(url);
     const now = Date.now();
     const events = parseCalendar(text, now - PAST, now + FUTURE);
-    return { events: events.map((event) => ({ ...event, id: `${id} ${event.id}` })), errors: {} };
+    return {
+      events: events.map((event) => ({
+        ...event,
+        id: `${id} ${event.id}`,
+        holiday: holidayOf(url, event),
+      })),
+      errors: {},
+    };
   } catch (error) {
     return { events: [], errors: { [id]: String(error) } };
   }
@@ -62,10 +71,6 @@ export function useAllEvents(): CalendarEvent[] {
   const { events } = useCalendar();
   const own = useSettings((settings) => settings.agenda.events);
   return useMemo(() => {
-    const added = own.map(({ id, date, title }) => {
-      const start = new Date(`${date}T00:00`).getTime();
-      return { id, title, start, end: start + DAY, allDay: true };
-    });
-    return [...events, ...added].sort((a, b) => a.start - b.start);
+    return [...events, ...agendaEvents(own)].sort((a, b) => a.start - b.start);
   }, [events, own]);
 }

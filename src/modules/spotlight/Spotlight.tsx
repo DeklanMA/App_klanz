@@ -6,6 +6,7 @@ import { commands, run } from '@/ipc/commands';
 import { on } from '@/ipc/events';
 import type { App, SearchHit } from '@/ipc/types';
 import { AppGrid } from './AppGrid';
+import { Footer } from './Footer';
 import { ResultRow } from './ResultRow';
 import { useSearch } from './useSearch';
 
@@ -14,6 +15,7 @@ const LIST_ID = 'spotlight-results';
 export default function Spotlight() {
   const { query, hits, search } = useSearch();
   const [selected, setSelected] = useState(0);
+  const [visits, setVisits] = useState(0);
   const [apps, setApps] = useState<App[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -30,6 +32,7 @@ export default function Spotlight() {
     () =>
       on('spotlight:shown', () => {
         setSelected(0);
+        setVisits((count) => count + 1);
         run(search(''));
         run(commands.listApps().then(setApps));
         input.current?.focus();
@@ -119,6 +122,8 @@ export default function Spotlight() {
         {!isIdle && hits.length === 0 && (
           <p className="border-t border-line p-5 text-muted">No results</p>
         )}
+        {/* Starts over each time, so that no question is left open. */}
+        <Footer key={visits} onDone={() => run(commands.hideSpotlight())} />
       </div>
     </div>
   );

@@ -5,7 +5,8 @@ export type DockPosition = 'bottom' | 'left' | 'right';
 export type DockAlignment = 'start' | 'center' | 'end';
 /** `autoHide` slides in when the pointer reaches the screen edge. */
 export type TaskbarMode = 'hidden' | 'autoHide' | 'normal';
-export type IconStyle = 'light' | 'dark' | 'tinted' | 'glass' | 'plain';
+export type PowerAction = 'lock' | 'sleep' | 'signOut' | 'restart' | 'shutDown';
+export type IconStyle = 'vivid' | 'light' | 'dark' | 'tinted' | 'glass' | 'plain';
 export type IconShape = 'rounded' | 'circle' | 'square';
 export type IslandStyle = 'notch' | 'island';
 export type IslandDesign = 'classic' | 'horizon';
@@ -71,11 +72,16 @@ export interface Place {
   longitude: number;
 }
 
+export type Repeat = 'never' | 'weekly' | 'monthly' | 'yearly';
+
 export interface AgendaEvent {
   id: string;
-  /** `yyyy-mm-dd`, in local time. */
+  /** `yyyy-mm-dd`, in local time; the first day if it repeats. */
   date: string;
   title: string;
+  /** `hh:mm`, or `null` for the whole day. */
+  time: string | null;
+  repeat: Repeat;
 }
 
 export interface IslandTab {
@@ -124,6 +130,11 @@ export interface Settings {
     position: DockPosition;
     alignment: DockAlignment;
     iconSize: number;
+    iconGap: number;
+    /** Between the dock and the edge of the screen. */
+    edgeGap: number;
+    /** Of the bar alone, in percent; `null` follows the appearance. */
+    transparency: number | null;
     magnification: number;
     autoHide: boolean;
     showRunning: boolean;

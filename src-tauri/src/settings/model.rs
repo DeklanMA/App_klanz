@@ -38,6 +38,8 @@ pub enum Theme {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IconStyle {
+    /// A tile in the colours of each logo.
+    Vivid,
     Light,
     Dark,
     /// Everything in shades of the accent colour.
@@ -82,7 +84,7 @@ impl Default for Appearance {
             transparency: 50,
             blur: 0,
             animations: true,
-            icon_style: IconStyle::Light,
+            icon_style: IconStyle::Vivid,
             icon_shape: IconShape::Rounded,
             folder_color: None,
             clock24h: true,
@@ -131,6 +133,12 @@ pub struct Dock {
     pub position: DockPosition,
     pub alignment: DockAlignment,
     pub icon_size: u32,
+    /// Between two icons, in logical pixels.
+    pub icon_gap: u32,
+    /// Between the dock and the edge of the screen, in logical pixels.
+    pub edge_gap: u32,
+    /// Of the bar alone, in percent; `None` follows the appearance.
+    pub transparency: Option<u8>,
     /// Scale of the icon under the pointer; 1 disables the effect.
     pub magnification: f64,
     pub auto_hide: bool,
@@ -153,6 +161,9 @@ impl Default for Dock {
             position: DockPosition::Bottom,
             alignment: DockAlignment::Center,
             icon_size: 48,
+            icon_gap: 9,
+            edge_gap: 8,
+            transparency: None,
             magnification: 1.6,
             auto_hide: false,
             show_running: true,
@@ -443,9 +454,24 @@ pub struct Agenda {
 #[serde(rename_all = "camelCase")]
 pub struct Event {
     pub id: String,
-    /// `yyyy-mm-dd`, in local time.
+    /// `yyyy-mm-dd`, in local time; the first day if it repeats.
     pub date: String,
     pub title: String,
+    /// `hh:mm`, or nothing for the whole day.
+    #[serde(default)]
+    pub time: Option<String>,
+    #[serde(default)]
+    pub repeat: Repeat,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Repeat {
+    #[default]
+    Never,
+    Weekly,
+    Monthly,
+    Yearly,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

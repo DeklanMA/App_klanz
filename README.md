@@ -8,9 +8,9 @@ and React.
 
 | Module             | What it does                                                                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Dock**           | Pinned and running apps on tiles, live window previews on hover, magnification, drag to reorder, drop files to pin, auto-hide, volume, clock and network speed                                                                                                     |
+| **Dock**           | Pinned and running apps on tiles, live window previews on hover, magnification, drag to reorder, drop files to pin, auto-hide, adjustable spacing, its own transparency, volume, clock, network speed and a calendar with repeating events                         |
 | **Dynamic Island** | Notch or floating pill, two designs, adjustable size and speed; now playing with synced lyrics, volume keys, notifications, downloads, week calendar, file shelf, clipboard history, image converter, focus timer, prayer times, wellness reminders, quick actions |
-| **Spotlight**      | Finds apps, files and folders; <kbd>Alt</kbd>+<kbd>Space</kbd> by default; fully keyboard driven                                                                                                                                                                   |
+| **Spotlight**      | Finds apps, files and folders; <kbd>Alt</kbd>+<kbd>Space</kbd> by default; fully keyboard driven; lock, sleep, restart and shut down                                                                                                                               |
 | **Widgets**        | Clock, calendar, weather, CPU, RAM, network, battery, system; drag to move, pull the corner to resize                                                                                                                                                              |
 | **Settings**       | Theme, accent colour, icon and folder styles, transparency, blur, animations, displays, quiet mode per app, startup and everything above; open it from the tray icon or the dock's menu                                                                            |
 
@@ -50,6 +50,7 @@ settings, which live in `%APPDATA%\com.klanz.desktop\settings.json`.
   output have no public API, so a Windows update may break these switches.
 - **Smart hiding by browser tabs** reads the tab strip of known browsers only. In any
   other browser the island simply hides while it is in front.
+- **Public holidays** come from Google and are only as exact as its calendar.
 - **Icon and folder styles** apply inside Klanz, not to Explorer or the desktop.
 - **Ctrl+Esc still opens the Windows Start menu**; only the Windows key is redirected.
 

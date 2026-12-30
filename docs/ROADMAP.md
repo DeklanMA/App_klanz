@@ -8,12 +8,13 @@
 - [x] Startup, global shortcut, notifications
 - [x] Window previews, synced lyrics
 - [x] Hidden Windows taskbar, Windows key opens Spotlight
+- [x] App tiles in the colours of each logo, power menu in Spotlight
 - [x] Dock panels: tray icons, Wi-Fi, sound, control center, calendar, monitor, desktops
 - [x] Installer
 - [x] Choice of monitors, reserved screen space, quiet mode per app
 - [x] Island designs, idle layout, tab order, volume keys
 - [x] File shelf, clipboard history, image converter, focus timer
-- [x] Calendar subscriptions, prayer times, wellness reminders
+- [x] Calendar subscriptions, repeating events, labelled public holidays, prayer times, wellness reminders
 
 ## Next
 

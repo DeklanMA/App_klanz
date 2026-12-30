@@ -1,12 +1,19 @@
 /** Reads iCalendar files (RFC 5545), as far as shared calendars use it. */
 
+import type { Holiday } from './holidays';
+
 export interface CalendarEvent {
   id: string;
   title: string;
+  description: string;
   /** Unix time in milliseconds. */
   start: number;
   end: number;
   allDay: boolean;
+  /** Set for events of a holiday calendar. */
+  holiday?: Holiday;
+  /** For events added in Klanz, the id of the entry behind it. */
+  entry?: string;
 }
 
 const DAY = 86_400_000;
@@ -116,6 +123,7 @@ function occurrences(
     events.push({
       id: `${uid} ${at}`,
       title: unescape(first(component, 'SUMMARY')?.value ?? '') || 'Untitled event',
+      description: unescape(first(component, 'DESCRIPTION')?.value ?? ''),
       start: at,
       end,
       allDay: start.allDay,

@@ -15,6 +15,7 @@ use windows::Win32::UI::Shell::{
     IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY,
 };
 
+use super::badge;
 use super::launch::shell_name;
 use crate::error::{Error, Result};
 use crate::platform::com::Apartment;
@@ -24,13 +25,23 @@ const SIZE_PX: i32 = 128;
 const RETRY_DELAY: Duration = Duration::from_millis(250);
 const CACHE_LIMIT: usize = 512;
 
-/// PNG icons by item id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Look {
+    Original,
+    /// A full tile in the logo's own colours.
+    Badge,
+}
+
+/// PNG icons by look and item id.
+type Icons = HashMap<(Look, String), Arc<[u8]>>;
+
 #[derive(Default)]
-pub struct IconCache(Mutex<HashMap<String, Arc<[u8]>>>);
+pub struct IconCache(Mutex<Icons>);
 
 impl IconCache {
-    pub fn get(&self, id: &str) -> Result<Arc<[u8]>> {
-        if let Some(icon) = self.lock().get(id) {
+    pub fn get(&self, id: &str, look: Look) -> Result<Arc<[u8]>> {
+        let key = (look, id.to_owned());
+        if let Some(icon) = self.lock().get(&key) {
             return Ok(icon.clone());
         }
         let name = shell_name(id);
@@ -39,24 +50,30 @@ impl IconCache {
             thread::sleep(RETRY_DELAY);
             render(&name)
         })?;
-        let icon: Arc<[u8]> = icon.into();
+        let icon = match look {
+            Look::Original => icon,
+            Look::Badge => badge::compose(&icon),
+        };
+        let mut png = Vec::new();
+        icon.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)?;
+        let icon: Arc<[u8]> = png.into();
         let mut cache = self.lock();
         if cache.len() >= CACHE_LIMIT {
             cache.clear();
         }
-        cache.insert(id.to_owned(), icon.clone());
+        cache.insert(key, icon.clone());
         Ok(icon)
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<[u8]>>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Icons> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-fn render(shell_name: &str) -> Result<Vec<u8>> {
+fn render(shell_name: &str) -> Result<RgbaImage> {
     let _apartment = Apartment::enter();
     // SAFETY: the bitmap belongs to us and is deleted after being read.
-    let image = unsafe {
+    unsafe {
         let factory: IShellItemImageFactory =
             SHCreateItemFromParsingName(&HSTRING::from(shell_name), None)?;
         let size = SIZE {
@@ -66,11 +83,8 @@ fn render(shell_name: &str) -> Result<Vec<u8>> {
         let bitmap = factory.GetImage(size, SIIGBF_ICONONLY)?;
         let image = read_bitmap(bitmap);
         let _ = DeleteObject(bitmap.into());
-        image?
-    };
-    let mut png = Vec::new();
-    image.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)?;
-    Ok(png)
+        image
+    }
 }
 
 unsafe fn read_bitmap(handle: HBITMAP) -> Result<RgbaImage> {
@@ -146,9 +160,13 @@ mod tests {
     #[test]
     fn renders_a_real_icon() {
         let cache = IconCache::default();
-        let png = cache.get("Microsoft.Windows.Explorer").unwrap();
+        let png = cache
+            .get("Microsoft.Windows.Explorer", Look::Original)
+            .unwrap();
         let icon = image::load_from_memory(&png).unwrap().into_rgba8();
         assert!(icon.pixels().any(|pixel| pixel[3] == 255));
-        assert!(cache.get(r"C:\definitely\missing.exe").is_err());
+        assert!(cache
+            .get(r"C:\definitely\missing.exe", Look::Original)
+            .is_err());
     }
 }
