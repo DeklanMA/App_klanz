@@ -4,7 +4,7 @@ import { useNow } from '@/hooks/useNow';
 import type { CalendarEvent } from '@/lib/ics';
 import { nextPrayer } from '@/lib/prayer';
 import { updateSettings, useSettings } from '@/settings/store';
-import { following, startPhase } from './focusTimer';
+import { following, startPhase } from '@/lib/focusTimer';
 import { announce } from './notices';
 import { NUDGES, restart, useLastNudge, type NudgeKind } from './wellness';
 

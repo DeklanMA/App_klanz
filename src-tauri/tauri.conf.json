@@ -16,7 +16,7 @@
         "default-src": "'self'",
         "img-src": "'self' data: http://klanz.localhost",
         "style-src": "'self' 'unsafe-inline'",
-        "connect-src": "'self' ipc: http://ipc.localhost https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com"
+        "connect-src": "'self' ipc: http://ipc.localhost https://lrclib.net https://api.open-meteo.com https://geocoding-api.open-meteo.com https://open.er-api.com"
       }
     }
   },

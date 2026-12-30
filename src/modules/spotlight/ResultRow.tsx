@@ -1,18 +1,22 @@
 import { useEffect, useRef } from 'react';
-import type { SearchHit } from '@/ipc/types';
 import { cx } from '@/lib/cx';
 import { AppIcon } from '@/ui/AppIcon';
+import type { Result } from './useSearch';
 
 interface Props {
-  hit: SearchHit;
+  result: Result;
   id: string;
   selected: boolean;
   onSelect: () => void;
   onOpen: () => void;
 }
 
-export function ResultRow({ hit, id, selected, onSelect, onOpen }: Props) {
+export function ResultRow({ result, id, selected, onSelect, onOpen }: Props) {
   const ref = useRef<HTMLLIElement>(null);
+  const { title, detail } =
+    result.kind === 'hit'
+      ? { title: result.hit.name, detail: result.hit.detail }
+      : result.suggestion;
 
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -33,11 +37,26 @@ export function ResultRow({ hit, id, selected, onSelect, onOpen }: Props) {
       onPointerMove={onSelect}
       onClick={onOpen}
     >
-      <AppIcon id={hit.id} folder={hit.kind === 'folder'} className="size-7 shrink-0" />
+      {result.kind === 'hit' ? (
+        <AppIcon
+          id={result.hit.id}
+          folder={result.hit.kind === 'folder'}
+          className="size-7 shrink-0"
+        />
+      ) : (
+        <span
+          className={cx(
+            'grid size-7 shrink-0 place-items-center rounded-lg',
+            selected ? 'bg-white/20' : 'bg-accent text-on-accent',
+          )}
+        >
+          <result.suggestion.icon className="size-4" />
+        </span>
+      )}
       <span className="shrink-0 truncate font-medium" style={{ maxWidth: '55%' }}>
-        {hit.name}
+        {title}
       </span>
-      <span className="min-w-0 flex-1 truncate text-right text-xs opacity-60">{hit.detail}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-xs opacity-60">{detail}</span>
     </li>
   );
 }

@@ -7,7 +7,7 @@ import type { LyricLine } from '@/lib/lyrics';
 import { summarizeDownloads, type Activity } from './activity';
 import { Artwork } from './Artwork';
 import { Equalizer } from './Equalizer';
-import { timeLeft } from './focusTimer';
+import { timeLeft } from '@/lib/focusTimer';
 import { IdleView } from './IdleView';
 import { LyricText } from './LyricText';
 import { useCurrentLine, type Lyrics } from './useLyrics';

@@ -7,6 +7,14 @@ import { ShortcutInput } from '../controls/ShortcutInput';
 /** Long enough for a changed shortcut to be saved and registered. */
 const CHECK_DELAY = 400;
 
+const EXAMPLES = [
+  { text: '125000 * 12', hint: 'Calculates; Enter copies the answer.' },
+  { text: '5 kg to lb', hint: 'Converts length, weight, temperature, volume, speed and more.' },
+  { text: '100 usd to idr', hint: 'Converts money. Daily rates by exchangerate-api.com.' },
+  { text: 'meeting tomorrow at 9', hint: 'Adds an event. “Every Monday” makes it repeat.' },
+  { text: 'timer 25, mute, volume 40, next track', hint: 'Runs a command.' },
+];
+
 export function SpotlightPage() {
   const { shortcut, searchFiles, windowsKey, extraFolders } = useSettings(
     (settings) => settings.spotlight,
@@ -102,6 +110,11 @@ export function SpotlightPage() {
             />
           </div>
         )}
+      </Group>
+      <Group title="Also try typing">
+        {EXAMPLES.map(({ text, hint }) => (
+          <Row key={text} label={text} hint={hint} />
+        ))}
       </Group>
       <p className="px-1 text-xs text-muted">
         Enter opens the selected result. Ctrl + Enter shows a file in its folder.

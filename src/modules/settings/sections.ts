@@ -166,7 +166,15 @@ export const GROUPS: { title: string; pages: PageInfo[] }[] = [
         summary: 'What the Windows key opens, and where to search.',
         icon: Search,
         tile: 'from-[#5e5ce6] to-[#3f3dc4]',
-        contents: ['Windows key', 'Launcher', 'Shortcut', 'Files and folders', 'Extra folders'],
+        contents: [
+          'Windows key',
+          'Launcher',
+          'Shortcut',
+          'Files and folders',
+          'Extra folders',
+          'Calculator',
+          'Commands',
+        ],
       },
       {
         id: 'widgets',

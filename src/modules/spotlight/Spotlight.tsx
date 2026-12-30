@@ -4,16 +4,19 @@ import { useHitRegion } from '@/hooks/useHitRegion';
 import { useWindowOrigin } from '@/hooks/useWindowOrigin';
 import { commands, run } from '@/ipc/commands';
 import { on } from '@/ipc/events';
-import type { App, SearchHit } from '@/ipc/types';
+import type { App } from '@/ipc/types';
+import { useSettings } from '@/settings/store';
 import { AppGrid } from './AppGrid';
 import { Footer } from './Footer';
 import { ResultRow } from './ResultRow';
-import { useSearch } from './useSearch';
+import { perform } from './smart/perform';
+import { useSearch, type Result } from './useSearch';
 
 const LIST_ID = 'spotlight-results';
 
 export default function Spotlight() {
-  const { query, hits, search } = useSearch();
+  const { query, results, search } = useSearch();
+  const settings = useSettings((all) => all);
   const [selected, setSelected] = useState(0);
   const [visits, setVisits] = useState(0);
   const [apps, setApps] = useState<App[]>([]);
@@ -40,15 +43,24 @@ export default function Spotlight() {
     [search],
   );
 
-  const open = (hit: SearchHit | undefined, reveal = false) => {
-    if (!hit) return;
+  const open = (result: Result | undefined, reveal = false) => {
+    if (!result) return;
+    if (result.kind === 'suggestion') {
+      if (result.suggestion.action.type === 'none') return;
+      // Only a focused window may use the clipboard, so hiding comes last.
+      run(perform(result.suggestion.action, settings).finally(commands.hideSpotlight));
+      return;
+    }
+    const { hit } = result;
     run(commands.hideSpotlight());
     run(reveal && hit.kind !== 'app' ? commands.revealItem(hit.id) : commands.openItem(hit.id));
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     const move = (step: number) => {
-      if (hits.length > 0) setSelected((selected + step + hits.length) % hits.length);
+      if (results.length > 0) {
+        setSelected((selected + step + results.length) % results.length);
+      }
     };
     switch (event.key) {
       case 'ArrowDown':
@@ -58,7 +70,7 @@ export default function Spotlight() {
         move(-1);
         break;
       case 'Enter':
-        open(hits[selected], event.ctrlKey);
+        open(results[selected], event.ctrlKey);
         break;
       case 'Escape':
         run(commands.hideSpotlight());
@@ -81,11 +93,11 @@ export default function Spotlight() {
             type="text"
             role="combobox"
             aria-label="Search"
-            aria-expanded={hits.length > 0}
+            aria-expanded={results.length > 0}
             aria-controls={LIST_ID}
-            aria-activedescendant={hits[selected] && `${LIST_ID}-${selected}`}
+            aria-activedescendant={results[selected] && `${LIST_ID}-${selected}`}
             spellCheck={false}
-            placeholder="Search apps, files and folders"
+            placeholder="Search, calculate or add an event"
             className="min-w-0 flex-1 bg-transparent font-display text-xl outline-none placeholder:text-muted"
             value={query}
             onChange={(event) => type(event.target.value)}
@@ -101,25 +113,25 @@ export default function Spotlight() {
             }}
           />
         )}
-        {!isIdle && hits.length > 0 && (
+        {!isIdle && results.length > 0 && (
           <ul
             id={LIST_ID}
             role="listbox"
             className="min-h-0 overflow-y-auto border-t border-line p-2"
           >
-            {hits.map((hit, index) => (
+            {results.map((result, index) => (
               <ResultRow
-                key={`${hit.kind}:${hit.id}`}
+                key={result.key}
                 id={`${LIST_ID}-${index}`}
-                hit={hit}
+                result={result}
                 selected={index === selected}
                 onSelect={() => setSelected(index)}
-                onOpen={() => open(hit)}
+                onOpen={() => open(result)}
               />
             ))}
           </ul>
         )}
-        {!isIdle && hits.length === 0 && (
+        {!isIdle && results.length === 0 && (
           <p className="border-t border-line p-5 text-muted">No results</p>
         )}
         {/* Starts over each time, so that no question is left open. */}

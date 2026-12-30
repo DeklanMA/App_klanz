@@ -5,7 +5,7 @@ import type { FocusTimer } from '@/ipc/types';
 import { cx } from '@/lib/cx';
 import { formatDuration } from '@/lib/format';
 import { updateSettings, useSettings } from '@/settings/store';
-import { following, phaseLength, startPhase, timeLeft, togglePause } from './focusTimer';
+import { following, phaseLength, startPhase, timeLeft, togglePause } from '@/lib/focusTimer';
 
 const WORK = [15, 25, 45, 60];
 const REST = [5, 10, 15];

@@ -10,7 +10,7 @@ and React.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Dock**           | Pinned and running apps on tiles, live window previews on hover, magnification, drag to reorder, drop files to pin, auto-hide, adjustable spacing, its own transparency, volume, clock, network speed and a calendar with repeating events                         |
 | **Dynamic Island** | Notch or floating pill, two designs, adjustable size and speed; now playing with synced lyrics, volume keys, notifications, downloads, week calendar, file shelf, clipboard history, image converter, focus timer, prayer times, wellness reminders, quick actions |
-| **Spotlight**      | Finds apps, files and folders; <kbd>Alt</kbd>+<kbd>Space</kbd> by default; fully keyboard driven; lock, sleep, restart and shut down                                                                                                                               |
+| **Spotlight**      | Finds apps, files and folders; calculates, converts units and money, adds events (`meeting tomorrow at 9`) and runs commands, in English or Indonesian; <kbd>Alt</kbd>+<kbd>Space</kbd> by default; fully keyboard driven; lock, sleep, restart and shut down      |
 | **Widgets**        | Clock, calendar, weather, CPU, RAM, network, battery, system; drag to move, pull the corner to resize                                                                                                                                                              |
 | **Settings**       | Theme, accent colour, icon and folder styles, transparency, blur, animations, displays, quiet mode per app, startup and everything above; open it from the tray icon or the dock's menu                                                                            |
 
@@ -60,6 +60,8 @@ Everything stays on the computer, with these exceptions you turn on yourself:
 
 - **Weather** sends the coordinates of the city you chose to [Open-Meteo](https://open-meteo.com).
 - **Lyrics** send the title and artist of what is playing to [LRCLIB](https://lrclib.net).
+- **Converting money** in Spotlight downloads the daily list of rates from
+  [ExchangeRate-API](https://www.exchangerate-api.com), without saying what is converted.
 - **Calendars** are downloaded from the addresses you add; public holidays come from
   Google's public holiday calendars.
 
